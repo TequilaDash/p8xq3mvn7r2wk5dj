@@ -276,10 +276,6 @@ final class BQMobileGestaltModel {
         // unreliable (the token never reaches the guest), so we do it where it can be
         // diagnosed from this process's own (capturable) log.
         issueAndConsumeSelfInProcess()
-        // via ESC_MG_TOKEN (kept for compatibility; has never succeeded so far).
-        if !hasExtension {
-            consumeLiveContainerToken()
-        }
 
         // Get sandbox extension for the container (unless MHA already gave us one).
         // real sandbox extension to this guest process (livecontainer branch patch), the direct
@@ -290,7 +286,7 @@ final class BQMobileGestaltModel {
             if grantExtension(for: containerPath) {
                 appendLog("bad_query sandbox extension acquired (handle \(extensionHandle))")
             } else {
-                appendLog("bad_query extension unavailable (handle \(extensionHandle)); relying on externally-granted (LiveContainer) sandbox extension for direct file access")
+                appendLog("bad_query extension unavailable (handle \(extensionHandle)); relying on externally-granted sandbox extension for direct file access")
             }
         } else {
             appendLog("using MHA-activated class-13 lease; skipping bad_query grantExtension")
@@ -362,28 +358,6 @@ final class BQMobileGestaltModel {
             lastError = "Failed to load: \(error.localizedDescription)"
             alertInfo = MGAlertInfo(title: "Failed to load MobileGestalt!", body: "Restart the app and try again. Check logs for details.")
             appendLog("load error: \(error)")
-        }
-    }
-
-    /// THIS process. The LiveProcess guest passes the raw token through the
-    /// ESC_MG_TOKEN environment variable; consuming it here (not relying on the
-    /// LiveProcess parent's consumed extension) is what makes in-place writes
-    private func consumeLiveContainerToken() {
-        let env = ProcessInfo.processInfo.environment
-        let keys = env.keys.sorted().joined(separator: ", ")
-        appendLog("ProcessInfo.environment keys: \(keys)")
-        guard let token = env["ESC_MG_TOKEN"],
-              !token.isEmpty else {
-            appendLog("no LiveContainer-issued MobileGestalt token in ESC_MG_TOKEN environment")
-            return
-        }
-        let handle = token.withCString { mg_consume_token($0) }
-        if handle >= 0 {
-            extensionHandle = handle
-            hasExtension = true
-            appendLog("consumed LiveContainer MobileGestalt sandbox extension in-process, handle=\(handle)")
-        } else {
-            appendLog("LiveContainer MobileGestalt token consume failed (handle \(handle))")
         }
     }
 

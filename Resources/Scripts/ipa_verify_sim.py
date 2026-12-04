@@ -19,7 +19,6 @@ import zipfile
 
 # 与 build-xcode.yml 保持一致
 APP_NAME = "TequilaDash.app"
-LP_CANDIDATES = ["LiveProcess", "TequilaDashLiveProcess"]
 SAP_REQUIRED = ["SAPAssets/CommerceKit", "SAPAssets/CoreFP"]
 TUNNEL_APPEX = "TequilaDashTunnel"
 
@@ -56,39 +55,14 @@ def check(ipa):
             if ok:
                 msgs.append("OK   隧道版 NE entitlements（app + appex）")
 
-        # ③ LiveProcess appex（必须存在 + 名字两种都接受）
-        lp_dir = ""
-        for cand in LP_CANDIDATES:
-            if "PlugIns/%s.appex/Info.plist" % cand in listing:
-                lp_dir = cand
-                break
-        if not lp_dir:
-            msgs.append("FAIL 缺 PlugIns/{LiveProcess,TequilaDashLiveProcess}.appex")
-            ok = False
-        else:
-            msgs.append("OK   LiveProcess appex = %s.appex" % lp_dir)
-            # ④ entitlements：未签名 IPA 里可有可无（R-CI-6），只报告
-            m = re.search(r"PlugIns/%s\.appex/[^/]+\.entitlements" % re.escape(lp_dir), listing)
-            if m:
-                msgs.append("INFO entitlements present: %s" % m.group(0))
-            else:
-                msgs.append("INFO entitlements absent（未签名 IPA 正常）")
-
-        # ⑤ CFBundleVersion 一致（需要解析 plist，用 plistlib）
+        # ③ CFBundleVersion（需要解析 plist，用 plistlib）
         try:
             import plistlib
             app_info = plistlib.loads(z.read("Payload/%s/Info.plist" % APP_NAME))
             app_cv = app_info.get("CFBundleVersion", "")
-            if lp_dir:
-                lp_info = plistlib.loads(z.read("Payload/%s/PlugIns/%s.appex/Info.plist" % (APP_NAME, lp_dir)))
-                lp_cv = lp_info.get("CFBundleVersion", "")
-                if lp_cv != app_cv:
-                    msgs.append("FAIL LiveProcess CFBundleVersion=%s != 主 App %s" % (lp_cv, app_cv))
-                    ok = False
-                else:
-                    msgs.append("OK   CFBundleVersion 一致 (%s)" % app_cv)
+            msgs.append("OK   主 App CFBundleVersion = %s" % app_cv)
         except Exception as e:  # noqa: BLE001
-            msgs.append("WARN 无法比对 CFBundleVersion: %s" % e)
+            msgs.append("WARN 无法读取主 App CFBundleVersion: %s" % e)
 
     return ok, msgs
 

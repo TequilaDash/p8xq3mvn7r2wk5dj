@@ -28,7 +28,6 @@ final class ContainerNameResolver {
         enum Reason: Sendable {
             /// `consume` 抛错（附 SandboxEscape 的错误文本）.
             case consumeFailed
-            case sentinelHandle
             /// 拿到了句柄，但元数据 plist 读不出来（文件不存在 / 读不动）.
             case metadataUnreadable
             /// plist 读到了，但没有 `MCMMetadataIdentifier` 键（或值不是 String）.
@@ -46,8 +45,6 @@ final class ContainerNameResolver {
             switch reason {
             case .consumeFailed:
                 base = "无法获取沙盒扩展."
-            case .sentinelHandle:
-                base = "被 LiveContainer 容器扩展覆盖，但读取仍失败."
             case .metadataUnreadable:
                 base = "读不出容器元数据."
             case .missingIdentifier:
@@ -171,27 +168,6 @@ final class ContainerNameResolver {
             ))
         }
         defer { TequilaDash.release(handle) }
-
-        if handle.raw < 0 {
-            // 哨兵句柄：本次没真取扩展，靠的是「进程本身已有访问权」的假设.
-            // 该假设由 `SandboxEscape.isCoveredByLCContainerExtensions` 的前缀判定 +
-            // **全局** token 计数推出，并不保证这条路径真有访问权（例如 App Group token
-            // 没发出来、只有 home token 生效时，全局判定仍为 true）.所以这里先按环境权限
-            // 读一次，读不到就强制真取一次扩展再试 —— 强制失败会 throw，只影响本次解析.
-            let ambient = identifierOutcome(at: path, containerPath: containerPath)
-            if case .resolved = ambient { return ambient }
-            if let forced = try? TequilaDash.consume(path: path, create: true, forceRealExtension: true) {
-                defer { TequilaDash.release(forced) }
-                let forcedOutcome = identifierOutcome(at: path, containerPath: containerPath)
-                if case .resolved = forcedOutcome { return forcedOutcome }
-            }
-            // 两种都读不到：明确标成「哨兵分支 + 读失败」，与普通读失败区分开.
-            return .failed(ResolveFailure(
-                path: containerPath,
-                reason: .sentinelHandle,
-                detail: "被 LiveContainer 容器扩展覆盖（哨兵句柄），未真取扩展且读取失败"
-            ))
-        }
 
         return identifierOutcome(at: path, containerPath: containerPath)
     }

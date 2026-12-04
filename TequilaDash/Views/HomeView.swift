@@ -67,7 +67,6 @@ struct HomeView: View {
     /// 开启高级功能页（同一套「sheet 关闭后再 push」的中转）
     @State private var showI4Advanced = false
     @State private var pendingI4Advanced = false
-    /// 沙盒容器：整屏宿主（自带独立底栏），不走 push —— push 进本栈底部仍是主 App 的 TabBar.
 
     var body: some View {
         ScrollView {
@@ -186,8 +185,6 @@ struct HomeView: View {
         .navigationDestination(isPresented: $showI4Advanced) {
             I4AdvancedView()
         }
-        // 沙盒容器入口 (M44): 改为 LC 独占原生窗口 (TDLCWindowController),
-        // 与上游"单窗口承载 dock+scene"同构; 旧 push/cover + overlay 搬家链路整体退役.
         // 进入主页自动静默体检（灵动球分数即时显示）
         // task id 直接绑隧道就绪状态 —— VPN 一开，分数扫描立刻自动重跑
         //（未开时 provisioning 项被闸门秒回「待复检」，不会撞隧道，也不卡主线程）.
@@ -295,7 +292,7 @@ struct HomeView: View {
         }
     }
 
-    /// 扩展与商店：3 项「模块 + 商店 + 沙盒容器」，保持全宽行.
+    /// 扩展与商店：2 项「模块 + 商店」，保持全宽行.
     ///
     /// ⚠️ 改前两行图标底均为**橙棕** `AppModule.store.tint`（`#C2620E`）—— 用户点名的「棕色踩雷」处.
     /// `categoryStore` 已去棕改为**冷青蓝**，故此处两行随之变青蓝；分组头竖条同用商店模块色.
@@ -313,8 +310,6 @@ struct HomeView: View {
                        icon: "app.badge.fill", tint: AppModule.store.tint) {
                     AppStoreView()
                 }
-                rowDivider
-                sandboxRow
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             // 硬规则 5：全宽行不套 16 圆角卡片（与 TreasureBoxView.swift:252-259 同款）.
@@ -440,24 +435,6 @@ struct HomeView: View {
     /// 同款全宽发丝线对齐，见 `TreasureBoxView.swift:273-274`.
     private var rowDivider: some View {
         AppHairline()
-    }
-
-    /// 沙盒容器入口行：外观与 `navRow` 一致，但点击走整屏宿主而不是 push.
-    private var sandboxRow: some View {
-        Button {
-            AppHaptics.tap()
-            // TDLCWindowController 在 LiveContainerSwiftUI framework 里;
-            // 宿主 target 用反射调 @objc(TDLCUIHost) 的窗口包装.
-            if let host = NSClassFromString("TDLCUIHost") as? NSObject.Type {
-                _ = host.perform(NSSelectorFromString("showSandboxWindow"))
-            }
-        } label: {
-            AppNavRow(icon: "square.stack.3d.up.fill",
-                      title: "沙盒容器",
-                      subtitle: "容器内安装 / 元数据隔离",
-                      tint: AppModule.store.tint)
-        }
-        .buttonStyle(.plain)
     }
 
     /// 功能行：`AppNavRow` 作 label 的 `NavigationLink`（`.plain` 样式，保留整行点击）.

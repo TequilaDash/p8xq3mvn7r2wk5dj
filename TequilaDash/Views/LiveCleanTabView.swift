@@ -144,13 +144,6 @@ struct LiveCleanTabView: View {
                         .listRowInsets(EdgeInsets())
                 }
             } else {
-                Section {
-                    SharedAppLimitBanner(supported: SandboxEscape.lcContainerExtensionsActive)
-                }
-                Section {
-                    ContainerDiagnosticView()
-                }
-
                 if !vm.didRun && !vm.isScanning {
                     Section {
                         InfoActionCard(
@@ -295,76 +288,7 @@ struct GuestIcon: View {
     }
 }
 
-/// In-list banner about shared apps. When running inside the patched
-/// scanned directly and we show a positive note. Otherwise we explain the old
-/// "convert to private" workaround.
-struct SharedAppLimitBanner: View {
-    /// True when the host granted container extensions (shared apps scannable).
-    var supported: Bool = false
-    var body: some View {
-        HStack(alignment: .top, spacing: 10) {
-            Image(systemName: supported ? "person.2" : "person.2.slash")
-                .font(.title3)
-                .foregroundColor(supported ? AppTheme.success : AppTheme.pending)
-                .padding(.top, 2)
-            VStack(alignment: .leading, spacing: 4) {
-                if supported {
-                    Text("共享容器应用已支持扫描")
-                        .font(.subheadline.weight(.semibold))
-                    Text("当前运行于已打补丁的 LiveContainer，宿主已签发沙盒扩展，转为共享的应用现在可直接列出、浏览与回收.")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                        .fixedSize(horizontal: false, vertical: true)
-                } else {
-                    Text("看不到转为共享的应用？")
-                        .font(.subheadline.weight(.semibold))
-                    Text("共享 app 数据在 AppGroup 沙盒，不在当前 LiveContainer 容器内.在 LiveContainer 内长按该应用 → Convert to Private，待数据回迁 Documents 后再回此扫描.")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-            }
-        }
-        .padding(.vertical, 6)
-    }
-}
 
-/// Surfaces the host's grant decision and the per-token consume results so the
-/// failure point can be identified without a syslog (the user is often on
-/// Windows and cannot easily capture iOS logs).
-struct ContainerDiagnosticView: View {
-    var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            Label("容器扫描诊断", systemImage: "stethoscope")
-                .font(.subheadline.weight(.semibold))
-            let active = SandboxEscape.lcContainerExtensionsActive
-            diagRow("扩展激活", active ? "是" : "否", color: active ? AppTheme.success : AppTheme.danger)
-            diagRow("宿主签发结论", SandboxEscape.lcContainerGrantStatus ?? "（无 / 宿主未传递）")
-            diagRow("Token 期望/消费", "\(SandboxEscape.lcContainerTokenCount) / \(SandboxEscape.lcContainerConsumedCount)")
-            diagRow("启动模式", SandboxEscape.lcContainerLaunchMode ?? "未知")
-            diagRow("LC 主目录", SandboxEscape.lcHomePath ?? "（无）")
-            diagRow("AppGroup 路径", SandboxEscape.lcAppGroupPath ?? "（无）")
-            ForEach(SandboxEscape.lcContainerConsumeResults, id: \.self) { r in
-                Text("• \(r)")
-                    .font(.system(size: 11, design: .monospaced))
-                    .foregroundStyle(.secondary)
-            }
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(.vertical, 6)
-    }
-
-    private func diagRow(_ k: String, _ v: String, color: Color? = nil) -> some View {
-        HStack(alignment: .top, spacing: 6) {
-            Text(k + "：")
-                .foregroundStyle(.secondary)
-            Text(v)
-                .foregroundColor(color ?? .primary)
-                .textSelection(.enabled)
-        }
-        .font(.system(size: 12, design: .monospaced))
-    }
-}
 
 /// Swift 6：本类是 SwiftUI 的 UI 模型，只在主线程读写（唯一消费者 LiveCleanTabView）→
 /// 标 `@MainActor` 是语义正确的隔离，同时让 `self` 成为 Sendable：

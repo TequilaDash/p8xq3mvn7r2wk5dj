@@ -103,18 +103,6 @@ final class LiveContainerDiscovery {
         var hosts = installedApps.filter { app in
             prefixes.contains(where: { app.bundleIdentifier.lowercased().hasPrefix($0) })
         }
-        // by the host, the tunnel-based app list may not surface the LC host.
-        // Synthesize a local host from the forwarded container root so discovery
-        // (and thus Reclaim/LiveClean) still works without the tunnel.
-        if hosts.isEmpty,
-           SandboxEscape.lcContainerExtensionsActive,
-           let home = SandboxEscape.lcHomePath
-               ?? (getenv("LC_HOME_PATH").map { String(cString: $0) }) {
-            hosts = [InstalledApp(bundleIdentifier: "com.kdt.livecontainer.local",
-                                  name: "LiveContainer (本机)",
-                                  containerPath: home,
-                                  version: nil, applicationType: nil)]
-        }
         guard !hosts.isEmpty else { return [] }
 
         var instances = hosts.compactMap { host in
@@ -191,53 +179,12 @@ final class LiveContainerDiscovery {
                         )
                     }
 
-                    // Shared ("converted") guest containers live under the real
-                    // With the host-granted extension consumed, we can now reach
-                    // this previously-inaccessible sandbox (class 14) and surface
-                    // those apps for scanning / reclaim.
-                    if SandboxEscape.lcContainerExtensionsActive,
-                       let ag = SandboxEscape.lcAppGroupPath {
-                        let sharedRoot = (ag as NSString).appendingPathComponent("LiveContainer/Data/Application")
-                        // Shared/converted guest `.app` bundles live in the
-                        // AppGroup's *Applications* folder — not the host's
-                        // Documents/Applications — so look them up there for the
-                        // real display name + icon. Folder name may be the bare
-                        // bundle id without a `.app` suffix (handled by
-                        // enumerateGuestBundles).
-                        let sharedAppsRoot = (ag as NSString).appendingPathComponent("LiveContainer/Applications")
-                        for (uuidPath, dict) in collectGuestInfoPlists(in: sharedRoot, depth: 0, visited: &walked) {
-                            let uuid = (uuidPath as NSString).lastPathComponent
-                            guard guestsByUUID[uuid] == nil else { continue }
-                            let plistName = nameFromContainerInfo(dict)
-                            let appIdentifier = dict["appIdentifier"] as? String
-                            let appRef = appIdentifier.flatMap { lookupAppByBundleId($0, in: sharedAppsRoot) }
-                                ?? lookupAppByUUID(uuid, in: sharedAppsRoot)
-                            let bundleId = appRef?.bundleId ?? appIdentifier ?? uuid
-                            let displayName = appRef?.displayName ?? plistName ?? uuid
-                            let key = makeKey(bundleId: bundleId, uuid: uuid)
-                            guestsByUUID[uuid] = LiveContainerGuest(
-                                id: key,
-                                bundleIdentifier: bundleId,
-                                displayName: displayName,
-                                containerPath: uuidPath,
-                                iconData: appRef?.iconData,
-                                hostName: host.name,
-                                isShared: true,
-                                bundlePath: appRef?.appBundlePath ?? ""
-                            )
-                        }
-                    }
-
                     return Array(guestsByUUID.values).sorted {
                         $0.displayName.localizedCaseInsensitiveCompare($1.displayName) == .orderedAscending
                     }
                 }
 
-                if SandboxEscape.lcContainerExtensionsActive {
-                    guests = try runEnumeration()
-                } else {
-                    guests = try TequilaDash.withHandle(for: host.containerPath) { _ in try runEnumeration() }
-                }
+                guests = try TequilaDash.withHandle(for: host.containerPath) { _ in try runEnumeration() }
             } catch {
                 return LiveContainerInstance(host: host, guests: [], error: error.localizedDescription)
             }
@@ -252,53 +199,9 @@ final class LiveContainerDiscovery {
     // MARK: - Global shared-container dedupe
 
     private func dedupeSharedGuestsAcrossHosts(_ instances: [LiveContainerInstance]) -> [LiveContainerInstance] {
-        guard instances.count > 1,
-              let agRoot = SandboxEscape.lcAppGroupPath else { return instances }
-        let sharedPrefix = (agRoot as NSString).appendingPathComponent("LiveContainer/Data/Application")
-
-        var bestByUUID: [String: (guest: LiveContainerGuest, hostIndex: Int)] = [:]
-        for (i, instance) in instances.enumerated() {
-            for guest in instance.guests where guest.containerPath.hasPrefix(sharedPrefix) {
-                let uuid = (guest.containerPath as NSString).lastPathComponent
-                if let existing = bestByUUID[uuid] {
-                    if guestHasBetterMetadata(guest, than: existing.guest) {
-                        bestByUUID[uuid] = (guest, i)
-                    }
-                } else {
-                    bestByUUID[uuid] = (guest, i)
-                }
-            }
-        }
-        guard !bestByUUID.isEmpty else { return instances }
-
-        let preferredHostIndex = bestByUUID.values.map { $0.hostIndex }.min() ?? 0
-
-        return instances.enumerated().compactMap { (i, instance) in
-            let kept: [LiveContainerGuest]
-            if i == preferredHostIndex {
-                kept = instance.guests.filter {
-                    if !$0.containerPath.hasPrefix(sharedPrefix) { return true }
-                    let uuid = ($0.containerPath as NSString).lastPathComponent
-                    return bestByUUID[uuid]?.hostIndex == i
-                }
-            } else {
-                kept = instance.guests.filter { !$0.containerPath.hasPrefix(sharedPrefix) }
-            }
-            guard !kept.isEmpty else { return nil }
-            return LiveContainerInstance(host: instance.host, guests: kept, error: instance.error)
-        }
-    }
-
-    private func guestHasBetterMetadata(_ a: LiveContainerGuest, than b: LiveContainerGuest) -> Bool {
-        let aUUID = (a.containerPath as NSString).lastPathComponent
-        let bUUID = (b.containerPath as NSString).lastPathComponent
-        let aHasRealName = a.displayName != aUUID
-        let bHasRealName = b.displayName != bUUID
-        if aHasRealName != bHasRealName { return aHasRealName }
-        let aHasIcon = a.iconData != nil && !a.iconData!.isEmpty
-        let bHasIcon = b.iconData != nil && !b.iconData!.isEmpty
-        if aHasIcon != bHasIcon { return aHasIcon }
-        return false
+        // 沙盒容器移除后不再存在「共享 App Group 根」这条来源（原本靠宿主转发的
+        // ESC_LC_APPGROUP_PATH 拿到），没有可去重的跨宿主共享访客，直接返回.
+        return instances
     }
 
     // MARK: - `.app` enumeration

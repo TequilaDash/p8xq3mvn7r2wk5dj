@@ -1,34 +1,22 @@
 import SwiftUI
 import UIKit
 
-// 双模入口 (LC 同款, v0.3.791): 进程入口在 HostGuestEntry.m 的 main() ——
-// 有 LC 的 "selected" 键 = 宿主要求本次启动直接进访客 (LiveContainerMain, 不返回);
-// 没有 = TDHostBoot() 起正常宿主 UI. 所以这里**不再用 @main** (其合成 main 会与
-// HostGuestEntry.m 的 main 重复符号), 宿主 UI 由 TDHostBoot 经 App.main() 拉起.
+// 进程入口在 HostGuestEntry.m 的 main()（先装崩溃留痕，再调 TDHostBoot 拉起宿主 UI）。
+// 所以这里**不用 @main**（其合成 main 会与 HostGuestEntry.m 的 main 重复符号），
+// 宿主 UI 由 TDHostBoot 经 App.main() 拉起。
 struct TequilaDashApp: App {
     init() {
         // 先装崩溃现场记录 —— 越早越好，启动期崩溃也要抓得到.
         // 写 Documents/LoginLogs/crash.log（信号 + 栈帧地址），SSH 可直接 cat.
         CrashGuard.install()
         let previousCrashCount = CrashGuard.previousCrashCount()
-        // 上一次访客启动失败的遗言不再用 5 秒即逝的 Toast 播报 (owner 截图前就消失了):
-        // LCBootstrap 两条失败路都把完整错误串落盘共享 suite 的 lastGuestLaunchError
-        // (LCBootstrap.m exceptionHandler 崩溃路 + invokeAppMain 返回路), 根视图 RootView
-        // 启动 .task 消费并弹 LC 同款 sheet (GuestLaunchErrorSheet), 见 Views/GuestLaunchError.swift.
         // 注册宿主内置的「模块原生 SwiftUI 界面」.
         // 模块清单（module.json）里 `ui.view` 写的是**注册名**，SwiftUI 视图没法从
         // zip 加载，必须编译进宿主；注册必须在任何 UI 构建之前完成 —— 模块卡片的
         // 「打开」入口要靠注册表判断该注册名是否存在（缺失就不给入口）.
         registerBuiltinModuleUIs()
-        // v0.3.801 一次性迁移: 旧版容器根 Documents/SandboxApps/ → Documents/（对齐 LC LCPath）.
-        // 幂等, 只搬一次; 必须在任何容器扫描之前跑, 否则列表会先扫到空目录.
-        SandboxContainerStore.migrateLegacyLayoutIfNeeded()
-        try? SandboxContainerStore.ensureRoot()
-        // (read/write) so guest containers — including shared/"converted" App
-        // Group data — are reachable for scanning and reclaim on iOS 26.
-        SandboxEscape.bootstrapLiveContainerExtensions()
         // MHA branch: auto-detect the host process's App Group for the iOS 26
-        // so LC's App Group is inherited and used here — no separately
+        // so the App Group is inherited and used here — no separately
         // registered App Group needed. Falls back to the placeholder if the
         // process has none (then GestaltEngine tries the InternalDaemon route).
         MCMIntegration.detectHostAppGroup()
@@ -134,12 +122,7 @@ struct TequilaDashApp: App {
         WindowGroup {
             RootView()
                 .tint(AppTheme.accent)
-                // 外部打开 .ipa (文件 App / 分享面板 / 浏览器下载 → 用本 App 打开):
-                // Info.plist 早就声明了接收 com.apple.itunes.ipa, 但此前没有接收方,
-                // 系统拉起 App 后什么都不发生. 走已有导入实现, 不需要 app group.
-                .onOpenURL { url in
-                    ExternalIPAOpenHandler.handle(url)
-                }
+            // 外部打开 .ipa 由 RootView 的 onOpenURL 统一接收（走「共享转换」导入链）。
         }
     }
 }

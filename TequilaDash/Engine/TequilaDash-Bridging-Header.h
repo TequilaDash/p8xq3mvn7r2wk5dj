@@ -50,11 +50,6 @@ int csops(pid_t pid, unsigned int ops, void *useraddr, size_t usersize);
 // 路由表 → utun 对端（`rt_msghdr` 不在 Swift Clang Importer 可见范围，必须走 C 垫片）
 #include "../Tunnel/EscRoutePeers.h"
 
-// hook 底座垫片（v0.3.783）：litehook / fishhook 的上游签名里有 mach_header_u 与
-// `struct rebinding`，Swift 的 Clang Importer 处理不了（typedef 带 #ifdef、函数指针要跨语言
-// 携带上下文），全部关在 C 层 —— 与 EscDDIProbe / EscRoutePeers 同一先例。
-#include "EscHookBridge.h"
-
 #include "../Services/MachOLoader/uloader.h"
 
 // 崩溃探针：把硬故障（SIGSEGV/BUS/ILL/FPE）的 信号/地址/PC 写入 fd 后重抛
@@ -87,22 +82,6 @@ int zsign_p12_extract(const char *p12Data, int p12Len, const char *password,
 
 // ZSign ad-hoc 重签名（v0.3.101：LC/Nyxian 同款引擎，编进 App；对副本就地重签）
 int zsign_adhoc_file(const char *path, const char *bundleId, const char *entXml, int entLen);
-
-// v0.3.782 沙盒容器整包重签（LC 同款：遍历 .app 内全部 64 位 Mach-O 就地重签）。
-// 返回 0=全部成功 1=部分失败 -1=证书/私钥不可用 -2=路径不是目录 -3=没有可签的 Mach-O -4=临时文件失败。
-int zsign_resign_app(const char *appPath, const char *bundleId,
-                     const char *certPem, int certLen,
-                     const char *keyPem, int keyLen,
-                     const char *dbgPath, const char *teamId,
-                     int *outSigned, int *outFailed,
-                     char *errBuf, int errBufSize);
-
-// v0.3.799 启动前验签（对齐 LC 上游 LCAppInfo.m:369-380 的跳过判断）.
-// LC 原文: `if(!forceSign) { if(checkCodeSignature(executablePath)) return; }` ——
-// 系统认为签名有效就不重签. 实现在 LiveProcess/LC/LCMachOUtils.m:520（已编进主 App）.
-// 返回 true = 该 Mach-O 的签名被内核接受（fcntl F_ADDFILESIGS_RETURN + F_CHECK_LV 通过）.
-bool checkCodeSignature(const char* path);
-
 
 // 监督模式工具：通过私有 API 取已安装 App 图标（移植自 Lithium）
 @interface UIImage (TequilaDashSupervised)

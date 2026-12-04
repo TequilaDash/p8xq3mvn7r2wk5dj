@@ -150,56 +150,16 @@ struct CertificateView: View {
             Button("导入") {
                 guard let data = pendingP12Data else { return }
                 let result = certStore.importP12(data: data, password: p12Password)
-                let defaults = UserDefaults.standard
-                if result.ok {
-                    // LC 侧签名/JIT-less 测试读的是 LCCertificateData (原始 p12 字节) +
-                    // LCCertificatePassword: 上游 LCSettingsView.swift:577-579 同款写法,
-                    // ZSigner 的 checkCert/getTeamId/signMachOPathArr 全部按 p12 解析.
-                    // 不写 LCCertificateData 则 LCUtils.certificateData 恒为 nil, 证书校验直接失败.
-                    //
-                    // ⚠️ v0.3.810: 必须**同时写标准 defaults 与 app group suite**.
-                    // LC 的 `LCSharedUtils.certificatePassword` 读
-                    // `NSUserDefaults.lcSharedDefaults`（= initWithSuiteName:appGroupID,
-                    // LCBootstrap.m:41-45），证书节/签名按钮/访客重签全走这条；
-                    // 而本文件原来只写 standard。加了 app group entitlement 后
-                    // lcSharedDefaults 不再回落 standard → 证书读不到 →
-                    // 「模块页签名按钮永不显示」「访客启动找不到证书」。
-                    // 无 app group 时 groupDefaults 为 nil，只有 standard 生效，两边都覆盖。
-                    let groupDefaults = LCSharedDefaultsBridge.groupDefaults()
-                    for store in [defaults, groupDefaults].compactMap({ $0 }) {
-                        store.set(data, forKey: "LCCertificateData")
-                        store.set(p12Password, forKey: "LCCertificatePassword")
-                        store.set(Date(), forKey: "LCCertificateUpdateDate")
-                    }
-                } else {
-                    let groupDefaults = LCSharedDefaultsBridge.groupDefaults()
-                    for store in [defaults, groupDefaults].compactMap({ $0 }) {
-                        store.removeObject(forKey: "LCCertificateData")
-                        store.removeObject(forKey: "LCCertificatePassword")
-                        store.removeObject(forKey: "LCCertificateUpdateDate")
-                    }
-                }
                 p12Message = result.ok ? "[完成] \(result.message)" : "[失败] \(result.message)"
                 pendingP12Data = nil
             }
             Button("取消", role: .cancel) { pendingP12Data = nil }
         } message: {
-            Text("p12 导出时设置的密码.与主程序（LC/SideStore）同一签名模块.")
+            Text("p12 导出时设置的密码.")
         }
         .alert("删除本地签名证书？", isPresented: $showRemoveCertConfirm) {
             Button("删除", role: .destructive) {
                 let result = certStore.removeLocalCert()
-                if result.ok {
-                    // LC 侧同源清理: 留着 LCCertificateData/Password 会让证书校验与
-                    // JIT-less 测试仍按「有证书」走, 实际已无可用签名材料.
-                    let defaults = UserDefaults.standard
-                    let groupDefaults = LCSharedDefaultsBridge.groupDefaults()
-                    for store in [defaults, groupDefaults].compactMap({ $0 }) {
-                        store.removeObject(forKey: "LCCertificateData")
-                        store.removeObject(forKey: "LCCertificatePassword")
-                        store.removeObject(forKey: "LCCertificateUpdateDate")
-                    }
-                }
                 p12Message = result.ok ? "[完成] \(result.message)" : "[失败] \(result.message)"
             }
             Button("取消", role: .cancel) {}
