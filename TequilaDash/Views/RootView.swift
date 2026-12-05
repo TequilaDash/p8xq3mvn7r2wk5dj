@@ -8,6 +8,30 @@ private enum MainTab: Hashable {
     case more
 }
 
+/// 底栏（标签栏）的 Liquid Glass 适配.
+///
+/// ## 做法：只开系统能力，不自绘
+/// iOS 26 起系统标签栏本身就是 Liquid Glass 材质 —— 会折射背后内容、随滚动收起.
+/// 参考实现（WQFiles / Irisin）都是同一口径：**只设 tint、不碰背景**，把玻璃完全交给系统:
+///   · WQFiles：`UITabBarController` 只设 `tabBar.tintColor`，不设任何 background / appearance;
+///   · Irisin：只有浮在底栏上的胶囊用 `UIGlassEffect()`，其余表面全用不透明色阶.
+/// 反过来，任何 `.toolbarBackground(.visible, for: .tabBar)` 或 `UITabBar.appearance()`
+/// 的不透明背景都会把玻璃盖掉 —— 本仓全仓零 appearance 配置（已 grep 核对）.
+///
+/// ## 这里唯一加的东西
+/// `tabBarMinimizeBehavior(.onScrollDown)`：向下滚动时玻璃栏收起、向上滚恢复，
+/// 让长内容页（主页 / 更多）能看到玻璃栏「浮」在内容上.这是 iOS 26 的签名行为
+/// （仅 iPhone 生效）；旧系统没有对应物，直接透传，不改任何既有外观.
+private struct TabBarLiquidGlass: ViewModifier {
+    func body(content: Content) -> some View {
+        if #available(iOS 26.0, *) {
+            content.tabBarMinimizeBehavior(.onScrollDown)
+        } else {
+            content
+        }
+    }
+}
+
 struct RootView: View {
     @StateObject private var viewModel = AppListViewModel()
     @AppStorage("HasAcknowledgedLimits") private var hasAcknowledgedLimits = false
@@ -23,34 +47,30 @@ struct RootView: View {
     var body: some View {
         TabView(selection: $selectedTab) {
             // 主页 — 手机管家形态
-            NavigationStack {
-                HomeView(appList: viewModel)
+            Tab("主页", systemImage: "house.fill", value: MainTab.home) {
+                NavigationStack {
+                    HomeView(appList: viewModel)
+                }
+                .avoidSearchZoom()
             }
-            .avoidSearchZoom()
-            .tabItem {
-                Label("主页", systemImage: "house.fill")
-            }
-            .tag(MainTab.home)
 
-            NavigationStack {
-                MoreView(appList: viewModel, onResetPairing: {
-                    // resetPairing 现在会抛（建连进行中拒绝删除，返回 -8）.
-                    // 这个闭包是 throwing 的：失败原因由设置页（SettingsForm）接住并弹窗，
-                    // 这里只负责「成功之后跳到主页」，避免「跳到主页但什么都没重置」.
-                    try viewModel.resetPairing()
-                    selectedTab = .home
-                })
+            Tab("更多", systemImage: "ellipsis", value: MainTab.more) {
+                NavigationStack {
+                    MoreView(appList: viewModel, onResetPairing: {
+                        // resetPairing 现在会抛（建连进行中拒绝删除，返回 -8）.
+                        // 这个闭包是 throwing 的：失败原因由设置页（SettingsForm）接住并弹窗，
+                        // 这里只负责「成功之后跳到主页」，避免「跳到主页但什么都没重置」.
+                        try viewModel.resetPairing()
+                        selectedTab = .home
+                    })
+                }
+                .avoidSearchZoom()
             }
-            .avoidSearchZoom()
-            .tabItem {
-                Label("更多", systemImage: "ellipsis")
-            }
-            .tag(MainTab.more)
         }
+        .modifier(TabBarLiquidGlass())
         .overlay(CopyBanner(message: copyFeedback.message))
-        // 标签栏 / 导航栏的 Liquid Glass 外观由 TequilaDashApp.init() 统一配置
-        // （UIAppearance 代理只对之后创建的实例生效，必须早于 UI 构建）.
-        // 这里不要再接 `.toolbarBackground(.visible, for: .tabBar)` —— 它会给
+        // 底栏适配见 `TabBarLiquidGlass`：只开 iOS 26 的「向下滚动收起」，
+        // **不要**在这里接 `.toolbarBackground(.visible, for: .tabBar)` —— 它会给
         // 标签栏加一层不透明底板，把玻璃的透明材质与顶部高光整个盖掉.
         .sheet(isPresented: Binding(
             get: { !hasAcknowledgedLimits },
