@@ -173,6 +173,7 @@ struct LiveCleanTabView: View {
                 }
             }
         }
+        .appListPage()
         .listStyle(.insetGrouped)
         .listSectionSpacing(.compact)
     }

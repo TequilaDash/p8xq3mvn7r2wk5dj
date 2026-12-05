@@ -68,6 +68,7 @@ struct WebClipView: View {
                 Label("属性", systemImage: "switch.2")
             }
         }
+        .appListPage()
         .listStyle(.insetGrouped)
         .navigationTitle("网页快捷方式")
         .navigationBarTitleDisplayMode(.inline)

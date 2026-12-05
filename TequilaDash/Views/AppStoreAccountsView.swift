@@ -30,6 +30,7 @@ struct AppStoreAccountsView: View {
             accountsSection
             deviceSection
         }
+        .appListPage()
         .listStyle(.insetGrouped)
         .navigationTitle("AppStore 账号管理")
         .navigationBarTitleDisplayMode(.inline)

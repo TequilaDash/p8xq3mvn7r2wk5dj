@@ -83,6 +83,7 @@ struct AppHideView: View {
                 Label("已登记应用", systemImage: "square.fill.text.grid.1x2")
             }
         }
+        .appListPage()
         .listStyle(.insetGrouped)
         .navigationTitle("应用隐藏")
         .navigationBarTitleDisplayMode(.inline)

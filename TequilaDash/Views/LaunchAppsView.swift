@@ -108,6 +108,7 @@ struct LaunchAppsView: View {
                 }
             }
         }
+        .appListPage()
         .listStyle(.plain)
         .scrollContentBackground(.hidden)
         .background(AppTheme.surfaceBase)

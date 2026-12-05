@@ -92,6 +92,7 @@ struct DDIDownloadView: View {
                 Label("包含文件", systemImage: "doc.on.doc")
             }
         }
+        .appListPage()
         .listStyle(.insetGrouped)
         .navigationTitle("开发者镜像")
         .navigationBarTitleDisplayMode(.inline)

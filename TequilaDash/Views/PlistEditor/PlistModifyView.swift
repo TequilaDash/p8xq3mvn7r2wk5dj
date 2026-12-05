@@ -49,6 +49,7 @@ struct PlistModifyView: View {
                 }
             }
         }
+        .appListPage()
         .listStyle(.insetGrouped)
         .listSectionSpacing(.compact)
         .navigationTitle(item.key)

@@ -64,6 +64,7 @@ struct SupervisedFootnoteView: View {
                 Text("对应描述文件字段 IfLostReturnToMessage 与 AssetTagInformation，安装后显示在锁屏底部.")
             }
         }
+        .appListPage()
         .listStyle(.insetGrouped)
         .navigationTitle("锁屏页脚")
         .navigationBarTitleDisplayMode(.inline)

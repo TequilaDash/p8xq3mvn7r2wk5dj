@@ -124,6 +124,7 @@ struct BackupsListView: View {
                 unreadableSection
             }
         }
+        .appListPage()
         .listStyle(.insetGrouped)
         .sheet(item: $shareTarget) { target in
             ShareSheet(items: [target.url])

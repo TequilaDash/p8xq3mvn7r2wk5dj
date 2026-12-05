@@ -64,6 +64,7 @@ struct I4StoreFreeDetailView: View {
                 errorSection("该应用暂无详情")
             }
         }
+        .appListPage()
         .listStyle(.insetGrouped)
         .navigationTitle(displayName)
         .navigationBarTitleDisplayMode(.inline)

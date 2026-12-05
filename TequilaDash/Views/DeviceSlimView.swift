@@ -128,6 +128,7 @@ struct DeviceSlimView: View {
                 }
             }
         }
+        .appListPage()
         .listStyle(.insetGrouped)
         .navigationTitle("设备瘦身")
         .navigationBarTitleDisplayMode(.inline)

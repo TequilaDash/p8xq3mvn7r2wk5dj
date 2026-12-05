@@ -372,6 +372,7 @@ struct FileBrowserView: View {
             }
             .onDelete(perform: deleteAtOffsets)
         }
+        .appListPage()
         .environment(\.editMode, .constant(.inactive))
         .refreshable {
             vm.open(vm.currentPath)

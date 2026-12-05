@@ -100,6 +100,7 @@ struct RingtonesView: View {
                 }
             }
         }
+        .appListPage()
         .listStyle(.insetGrouped)
         .onTunnelReady {
             guard ringtones.isEmpty && errorMessage == nil else {

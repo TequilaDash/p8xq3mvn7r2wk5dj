@@ -982,6 +982,7 @@ private struct I4MobileDownloadManagerView: View {
                 }
             }
         }
+        .appListPage()
         .listStyle(.insetGrouped)
         .navigationTitle("下载管理")
         .navigationBarTitleDisplayMode(.inline)

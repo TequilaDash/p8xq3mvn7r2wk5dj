@@ -321,6 +321,7 @@ struct DialerThemeView: View {
             relaunchSection
             notesSection
         }
+        .appListPage()
         .listStyle(.insetGrouped)
         .listSectionSpacing(.compact)
         .contentMargins(.top, 0)

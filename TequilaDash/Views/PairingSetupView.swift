@@ -43,6 +43,7 @@ struct PairingSetupView: View {
             }
             retrySection
         }
+        .appListPage()
         .listStyle(.insetGrouped)
         .navigationTitle("配对文件导入")
         .navigationBarTitleDisplayMode(.inline)

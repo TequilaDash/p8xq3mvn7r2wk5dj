@@ -86,6 +86,7 @@ struct AFCBrowserView: View {
                 Text(pathText)
             }
         }
+        .appListPage()
         .listStyle(.insetGrouped)
         .navigationTitle("AFC 管理")
         .navigationBarTitleDisplayMode(.inline)

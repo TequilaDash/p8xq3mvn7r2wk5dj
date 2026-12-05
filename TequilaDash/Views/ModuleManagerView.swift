@@ -293,6 +293,7 @@ struct ModuleManagerView: View {
                 }
             }
         }
+        .appListPage()
         .listStyle(.insetGrouped)
         .listSectionSpacing(.compact)
         .searchable(text: $searchText, placement: .navigationBarDrawer(displayMode: .always),

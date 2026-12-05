@@ -108,6 +108,7 @@ struct RepairedListPage: View {
                 }
             }
         }
+        .appListPage()
         .listStyle(.insetGrouped)
         .navigationTitle("已修补")
         .navigationBarTitleDisplayMode(.inline)

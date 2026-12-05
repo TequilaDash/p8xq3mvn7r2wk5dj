@@ -145,6 +145,7 @@ struct PendingRepairPage: View {
                 }
             }
         }
+        .appListPage()
         .listStyle(.insetGrouped)
         .navigationTitle("待修补")
         .navigationBarTitleDisplayMode(.inline)

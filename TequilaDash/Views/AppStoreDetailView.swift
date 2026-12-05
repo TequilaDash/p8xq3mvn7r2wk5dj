@@ -49,6 +49,7 @@ struct AppStoreDetailView: View {
             if !privacyGroups.isEmpty { privacySection }
             moreSection
         }
+        .appListPage()
         .listStyle(.insetGrouped)
         .navigationTitle(item.name)
         .navigationBarTitleDisplayMode(.inline)

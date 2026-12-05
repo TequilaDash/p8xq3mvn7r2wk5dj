@@ -38,6 +38,7 @@ struct IconCleanupView: View {
             if let result, !result.ghosts.isEmpty { ghostSection(result) }
             restoreSection
         }
+        .appListPage()
         .navigationTitle("顽固图标清理")
         .navigationBarTitleDisplayMode(.inline)
         .onAppear { backupDate = IconCleanupService.backupDate }

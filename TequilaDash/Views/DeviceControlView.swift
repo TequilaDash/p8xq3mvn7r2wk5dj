@@ -130,6 +130,7 @@ struct DeviceControlView: View {
                 Text("进入恢复模式后设备无法正常使用.")
             }
         }
+        .appListPage()
         .listStyle(.insetGrouped)
         .listSectionSpacing(.compact)
         .contentMargins(.top, 0)

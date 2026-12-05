@@ -52,6 +52,7 @@ struct I4AppFixView: View {
             if busy { progressSection }
             if let report { resultSection(report) }
         }
+        .appListPage()
         .listStyle(.insetGrouped)
         .navigationTitle("爱思应用修复安装")
         .navigationBarTitleDisplayMode(.inline)

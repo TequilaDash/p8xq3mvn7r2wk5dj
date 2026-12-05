@@ -135,6 +135,7 @@ struct NBStoreDetailView: View {
                 versionSection
             }
         }
+        .appListPage()
         .listStyle(.insetGrouped)
         .navigationTitle(title)
         .navigationBarTitleDisplayMode(.inline)

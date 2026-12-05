@@ -288,6 +288,7 @@ struct TunnelHealthCheckView: View {
                 }
             }
         }
+        .appListPage()
         .navigationTitle("连接诊断")
         .navigationBarTitleDisplayMode(.inline)
         .task { await viewModel.refresh() }

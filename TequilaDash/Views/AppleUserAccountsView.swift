@@ -32,6 +32,7 @@ struct AppleUserAccountsView: View {
             currentSection
             accountsSection
         }
+        .appListPage()
         .navigationTitle("Apple ID 账户")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {

@@ -151,6 +151,7 @@ struct ReclaimTabView: View {
                 rowsSection
             }
         }
+        .appListPage()
         .listStyle(.insetGrouped)
         .listSectionSpacing(.compact)
     }

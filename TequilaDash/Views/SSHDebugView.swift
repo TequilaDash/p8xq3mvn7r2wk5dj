@@ -203,6 +203,7 @@ struct SSHDebugView: View {
                 Text("说明")
             }
         }
+        .appListPage()
         .navigationTitle("SSH 调试")
         .onAppear { service.refreshNetworkInfo() }
         .onReceive(NotificationCenter.default.publisher(for: UIApplication.didBecomeActiveNotification)) { _ in

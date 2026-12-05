@@ -32,6 +32,7 @@ struct ReclaimAppView: View {
             keptSection
             containerSection
         }
+        .appListPage()
         .listStyle(.insetGrouped)
         .navigationTitle("回收空间")
         .navigationBarTitleDisplayMode(.inline)

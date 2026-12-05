@@ -68,6 +68,7 @@ struct FileBrowserRootView: View {
                 Text("浏览文件时长按可复制、重命名、压缩；目录里可新建文件与文件夹.")
             }
         }
+        .appListPage()
         .listStyle(.insetGrouped)
         .listSectionSpacing(.compact)
         .contentMargins(.top, 0)

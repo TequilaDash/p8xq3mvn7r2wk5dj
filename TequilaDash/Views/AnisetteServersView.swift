@@ -66,6 +66,7 @@ struct AnisetteServersView: View {
             onDeviceSection
             resetSection
         }
+        .appListPage()
         .listStyle(.insetGrouped)
         .navigationTitle("Anisette 服务器")
         .navigationBarTitleDisplayMode(.inline)

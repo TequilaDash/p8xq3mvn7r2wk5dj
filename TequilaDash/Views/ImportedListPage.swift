@@ -134,6 +134,7 @@ struct ImportedListPage: View {
                 }
             }
         }
+        .appListPage()
         .listStyle(.insetGrouped)
         .navigationTitle("已导入")
         .navigationBarTitleDisplayMode(.inline)

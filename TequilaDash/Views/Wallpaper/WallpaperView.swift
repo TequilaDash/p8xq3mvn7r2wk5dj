@@ -700,6 +700,7 @@ private struct WallpaperExtractorSheet: View {
                 .disabled(isExporting)
             }
         }
+        .appListPage()
         .listStyle(.insetGrouped)
         .overlay {
             if isExporting {

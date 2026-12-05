@@ -118,6 +118,7 @@ struct ProcessManagerView: View {
                 }
             }
         }
+        .appListPage()
         .listStyle(.insetGrouped)
         .listSectionSpacing(.compact)
         .contentMargins(.top, 0)

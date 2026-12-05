@@ -94,6 +94,7 @@ struct CallRecordingToneView: View {
                 Text("禁用后建议拨打一次录音验证效果.恢复会从本机备份写回原始提示音.")
             }
         }
+        .appListPage()
         .listStyle(.insetGrouped)
         .navigationTitle("禁用通话录音")
         .navigationBarTitleDisplayMode(.inline)

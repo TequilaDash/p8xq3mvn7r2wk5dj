@@ -228,6 +228,7 @@ struct ConfigurationsView: View {
             supervisionSection
             supervisedToolsSection
         }
+        .appListPage()
         .listStyle(.insetGrouped)
         .navigationTitle("配置管理")
         .navigationBarTitleDisplayMode(.inline)

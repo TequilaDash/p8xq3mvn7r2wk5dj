@@ -396,6 +396,7 @@ struct SettingsForm: View {
                     .foregroundStyle(.secondary)
             }
         }
+        .appListPage()
         // 左上角：登录日志查询入口.右上角「完成」由外层 MoreView 的 sheet 提供，
         // 这里只补 leading 位，两者 placement 不同不会互相覆盖.
         .toolbar {

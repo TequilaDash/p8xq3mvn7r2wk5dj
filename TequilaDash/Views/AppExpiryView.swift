@@ -106,6 +106,7 @@ struct AppExpiryView: View {
                 }
             }
         }
+        .appListPage()
         .listStyle(.insetGrouped)
         .navigationTitle("描述文件管理")
         .navigationBarTitleDisplayMode(.inline)

@@ -83,7 +83,7 @@ struct HomeView: View {
             .padding(.bottom, 32)
         }
         .scrollContentBackground(.hidden)
-        .background(AppTheme.surfaceBase)
+        .appPageBackground()
         .sheet(isPresented: $treasureOpen, onDismiss: {
             // 百宝箱里点了「Gestalt 编辑」→ 等 sheet 完全关闭后再 push
             // （sheet 还在收场时 push 会被导航系统吞掉）
@@ -217,11 +217,20 @@ struct HomeView: View {
     // 「不做全宽 banner」精神.现**整层删除**：只留 `surfaceCard` + 一条发丝描边，让球体自己
     // 成为唯一焦点，卡片回归干净.
     private var heroCard: some View {
-        VStack(spacing: 14) {
+        VStack(spacing: 16) {
             LiquidGlassOrbView(score: securityScore, tint: scoreColor)
-            Text(scoreSubtitle)
-                .font(AppFont.footnote)
-                .foregroundStyle(.secondary)
+            // 分数胶囊：把「分数 + 档位文案」收成一颗玻璃胶囊，替代原来孤零零的一行灰字.
+            HStack(spacing: 8) {
+                Text("\(securityScore)")
+                    .font(AppFont.numberEmphasis)
+                    .foregroundStyle(scoreColor)
+                Text(scoreSubtitle)
+                    .font(AppFont.footnote)
+                    .foregroundStyle(.secondary)
+            }
+            .padding(.horizontal, 14)
+            .padding(.vertical, 8)
+            .appGlassCapsule(tint: scoreColor)
             // 立即体检：淡底按钮（**不是纯蓝实底**），圆角对齐 TRApp 大按钮（12）；取体检模块绿，与目标页同色.
             NavigationLink {
                 HealthCheckView(score: $securityScore)
@@ -231,16 +240,9 @@ struct HomeView: View {
             }
             .buttonStyle(TintedButtonStyle(tint: AppTheme.categoryHealth, radius: AppRadius.button))
         }
-        .padding(16)
+        .padding(18)
         .frame(maxWidth: .infinity)
-        .background(
-            RoundedRectangle(cornerRadius: AppRadius.card, style: .continuous)
-                .fill(AppTheme.surfaceCard)
-        )
-        .overlay(
-            RoundedRectangle(cornerRadius: AppRadius.card, style: .continuous)
-                .strokeBorder(AppTheme.accentBorder.opacity(0.30), lineWidth: 0.5)
-        )
+        .appGlassSurface(cornerRadius: AppRadius.hero, tint: scoreColor)
     }
 
     // MARK: 功能分组（分段标题 + 分组内容）
@@ -264,8 +266,7 @@ struct HomeView: View {
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
-            // 硬规则 5：全宽行不套 16 圆角卡片（与 TreasureBoxView.swift:252-259 同款）.
-            // 原先这里是 .appCard(padding: 0)，把全宽行塞进了卡片.
+            .appGlassSurface(cornerRadius: AppRadius.card)
         }
     }
 
@@ -312,8 +313,7 @@ struct HomeView: View {
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
-            // 硬规则 5：全宽行不套 16 圆角卡片（与 TreasureBoxView.swift:252-259 同款）.
-            // 原先这里是 .appCard(padding: 0)，把全宽行塞进了卡片.
+            .appGlassSurface(cornerRadius: AppRadius.card)
         }
     }
 
@@ -344,26 +344,8 @@ struct HomeView: View {
                 .symbolEffect(.bounce, value: treasureBounce)
         }
         .padding(.horizontal, 14)
-        .padding(.vertical, 11)
-        .background(
-            RoundedRectangle(cornerRadius: AppRadius.card, style: .continuous)
-                .fill(AppTheme.surfaceCard)
-                .overlay(
-                    RoundedRectangle(cornerRadius: AppRadius.card, style: .continuous)
-                        .fill(LinearGradient(
-                            colors: [
-                                AppModule.treasure.tint.opacity(0.14),
-                                AppModule.treasure.tint.opacity(0.03)
-                            ],
-                            startPoint: .topLeading,
-                            endPoint: .bottomTrailing
-                        ))
-                )
-        )
-        .overlay(
-            RoundedRectangle(cornerRadius: AppRadius.card, style: .continuous)
-                .strokeBorder(AppModule.treasure.tint.opacity(0.20), lineWidth: 0.5)
-        )
+        .padding(.vertical, 12)
+        .appGlassSurface(cornerRadius: AppRadius.card, tint: AppModule.treasure.tint, interactive: true)
         .contentShape(Rectangle())
         .accessibilityAddTraits(.isButton)
         .onTapGesture { openTreasure() }
@@ -435,6 +417,7 @@ struct HomeView: View {
     /// 同款全宽发丝线对齐，见 `TreasureBoxView.swift:273-274`.
     private var rowDivider: some View {
         AppHairline()
+            .padding(.leading, 56)
     }
 
     /// 功能行：`AppNavRow` 作 label 的 `NavigationLink`（`.plain` 样式，保留整行点击）.

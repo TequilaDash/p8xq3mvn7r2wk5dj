@@ -62,6 +62,7 @@ struct AppStoreI4View: View {
                 appSection
             }
         }
+        .appListPage()
         .listStyle(.insetGrouped)
         .navigationTitle("爱思商店")
         .navigationBarTitleDisplayMode(.inline)

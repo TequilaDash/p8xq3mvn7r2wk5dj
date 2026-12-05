@@ -170,6 +170,7 @@ struct SignSourceAppListView: View {
                 }
             }
         }
+        .appListPage()
         .listStyle(.insetGrouped)
         .navigationTitle(source.name)
         .navigationBarTitleDisplayMode(.inline)

@@ -141,6 +141,7 @@ struct RestrictionTweaksView: View {
                 }
             }
         }
+        .appListPage()
         .listStyle(.insetGrouped)
         .navigationTitle("限制开关")
         .navigationBarTitleDisplayMode(.inline)

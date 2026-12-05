@@ -79,6 +79,7 @@ struct CellularSupportView: View {
                 Text("总开关")
             }
         }
+        .appListPage()
         .listStyle(.insetGrouped)
         .navigationTitle("Cellular 隧道支持")
         .navigationBarTitleDisplayMode(.inline)

@@ -87,6 +87,7 @@ struct JITEnableView: View {
                 }
             }
         }
+        .appListPage()
         .listStyle(.insetGrouped)
         .navigationTitle("启用 JIT")
         .navigationBarTitleDisplayMode(.inline)

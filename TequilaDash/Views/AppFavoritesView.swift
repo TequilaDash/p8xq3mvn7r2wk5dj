@@ -55,6 +55,7 @@ struct AppFavoritesView: View {
                 }
             }
         }
+        .appListPage()
         .listStyle(.insetGrouped)
         .environment(\.editMode, editMode)
         .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always),

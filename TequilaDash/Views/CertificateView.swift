@@ -84,6 +84,7 @@ struct CertificateView: View {
             // 本地签名证书（p12）独立分组——登录与否都显示，与 Apple 侧证书列表区分
             localSigningSection
         }
+        .appListPage()
         .listStyle(.insetGrouped)
         .navigationTitle("证书管理")
         .navigationBarTitleDisplayMode(.inline)

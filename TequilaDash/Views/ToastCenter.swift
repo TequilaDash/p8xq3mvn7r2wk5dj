@@ -40,10 +40,12 @@ struct ToastOverlay: View {
                 Text(message)
                     .font(.footnote)
                     .multilineTextAlignment(.center)
+                    .foregroundStyle(.white)
                     .padding(.horizontal, 14)
                     .padding(.vertical, 9)
-                    .appGlassCapsule()
-                    .overlay(Capsule().stroke(Color.primary.opacity(0.06)))
+                    // toast 固定用**深色半透明小胶囊**（黑 78% + 白字）：
+                    // 浅色材质胶囊浮在浅灰列表上会被当成「多了一栏背景」，且压不住底下内容.
+                    .background(Capsule().fill(Color.black.opacity(0.78)))
                     .padding(.horizontal, 24)
                     .padding(.bottom, 26)
                     .transition(.opacity.combined(with: .move(edge: .bottom)))

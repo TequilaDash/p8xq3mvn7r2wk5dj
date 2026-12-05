@@ -334,22 +334,8 @@ struct AppGridTile: View {
         if tinted {
             tileBody
                 .padding(14)
-                .background(
-                    RoundedRectangle(cornerRadius: AppRadius.card, style: .continuous)
-                        .fill(AppTheme.surfaceCard)
-                        .overlay(
-                            RoundedRectangle(cornerRadius: AppRadius.card, style: .continuous)
-                                .fill(LinearGradient(
-                                    colors: [tint.opacity(0.14), tint.opacity(0.03)],
-                                    startPoint: .topLeading,
-                                    endPoint: .bottomTrailing
-                                ))
-                        )
-                )
-                .overlay(
-                    RoundedRectangle(cornerRadius: AppRadius.card, style: .continuous)
-                        .strokeBorder(tint.opacity(0.18), lineWidth: 0.5)
-                )
+                // 玻璃格：模块色染玻璃（不再是「白卡 + 淡渐变 + 描边」三层叠加）
+                .appGlassSurface(cornerRadius: AppRadius.card, tint: tint)
                 .contentShape(RoundedRectangle(cornerRadius: AppRadius.card, style: .continuous))
         } else {
             tileBody

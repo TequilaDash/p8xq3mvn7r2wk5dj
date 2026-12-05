@@ -42,6 +42,7 @@ struct GestaltView: View {
                 backupPane
             }
         }
+        .appListPage()
         .navigationTitle("Gestalt")
         .navigationBarTitleDisplayMode(.large)
         .toolbar {
