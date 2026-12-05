@@ -22,7 +22,6 @@ struct ActivationView: View {
             preconditionSection
             actionSection
         }
-        .appListPage()
         .navigationTitle("反激活设备")
         .navigationBarTitleDisplayMode(.inline)
         .onAppear(perform: refresh)

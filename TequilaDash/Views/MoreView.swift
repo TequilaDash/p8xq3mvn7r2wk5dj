@@ -193,9 +193,9 @@ struct MoreView: View {
             .padding(.bottom, 32)
         }
         .scrollContentBackground(.hidden)
-        // 与 `HomeView` 同为一级 tab 根视图，页面底统一走玻璃页底
+        // 与 `HomeView` 同为一级 tab 根视图，页面底统一走 `AppTheme.surfaceBase`
         // （原先取 `Color(.systemBackground)`，两个 tab 之间切换时底色会跳）.
-        .appPageBackground()
+        .background(AppTheme.surfaceBase)
         .navigationTitle("更多")
         .navigationBarTitleDisplayMode(.large)
         .toolbar {
@@ -292,8 +292,10 @@ struct MoreView: View {
                         }
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    // 行组收进玻璃卡（与主页同款）：玻璃材质下「行 + 发丝分隔」比裸行更有层次.
-                    .appGlassSurface(cornerRadius: AppRadius.card)
+                    // 硬规则 5：设置类列表用**全宽行 + 发丝分隔**，不套 16 圆角卡片.
+                    // 原先这里 .appCard(padding: 0) 把全宽行塞进了卡片，与规则冲突；
+                    // TreasureBoxView.swift:252-259 早已改成全宽，本处对齐它.
+                    // 行内自带 padding(.horizontal, 14)，分隔线用 AppHairline 全宽.
                 }
                 if let footer = section.footer {
                     Text(footer)
@@ -314,7 +316,6 @@ struct MoreView: View {
     /// 描述 —— 该公式自改成全宽起就与代码矛盾，Step 3 方案「不足 11」点名.
     private var rowDivider: some View {
         AppHairline()
-            .padding(.leading, 56)
     }
 }
 

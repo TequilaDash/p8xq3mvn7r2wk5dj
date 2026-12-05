@@ -88,7 +88,6 @@ struct CrashLogView: View {
                 }
             }
         }
-        .appListPage()
         .listStyle(.insetGrouped)
         .environment(\.editMode, .constant(isEditing ? .active : .inactive))
         .navigationTitle("崩溃分析")

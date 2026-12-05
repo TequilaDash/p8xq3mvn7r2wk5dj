@@ -160,7 +160,6 @@ struct I4StoreFreeView: View {
                 listSection
             }
         }
-        .appListPage()
         .listStyle(.insetGrouped)
         .navigationTitle("免登录下载")
         .navigationBarTitleDisplayMode(.inline)

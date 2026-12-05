@@ -40,11 +40,3 @@ because tunnel/applist code is adapted from StikDebug (AGPL-3.0). See LICENSE.
    GNU AGPL-3.0-or-later. This is the user-space Mach-O dylib loader
    that bypasses dyld library validation for ad-hoc signed modules.
    https://github.com/emexlab/Nyxian
-
-7. LiquidGlassKit (SwiftPM dependency, v2.1.0)
-   https://github.com/muhittincamdali/LiquidGlassKit
-   MIT License, Copyright (c) 2026 Muhittin Camdali.
-   Provides the Liquid Glass surface layer: native `glassEffect` on iOS 26,
-   and a Material + tint + edge-highlight + shadow fallback on iOS 18-25.
-   Consumed only through TequilaDash/Views/AppGlass.swift.
-   License text: Resources/Licenses/LiquidGlassKit.txt.

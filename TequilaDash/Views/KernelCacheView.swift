@@ -217,7 +217,6 @@ struct KernelCacheView: View {
                 }
             }
         }
-        .appListPage()
         .listStyle(.insetGrouped)
         .navigationTitle("下载 KernelCache")
         .navigationBarTitleDisplayMode(.inline)

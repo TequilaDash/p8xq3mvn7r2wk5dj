@@ -51,7 +51,6 @@ struct AdvancedGestaltEditor: View {
                 )
             }
         }
-        .appListPage()
         .navigationTitle("Advanced Field Editor")
         .searchable(text: $searchText, prompt: "Search key or value")
         .avoidSearchZoom()

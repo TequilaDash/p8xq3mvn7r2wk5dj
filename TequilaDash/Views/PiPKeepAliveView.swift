@@ -145,7 +145,6 @@ struct PiPKeepAliveView: View {
                 Text("开启后本应用活跃期间强制维持设备最高刷新率（\(highRefresh.maxFPS)Hz，CADisplayLink preferredFrameRateRange 方案）.关闭后交还系统自适应.")
             }
         }
-        .appListPage()
         .navigationTitle("PiP 保活")
         .navigationBarTitleDisplayMode(.inline)
     }

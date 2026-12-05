@@ -88,7 +88,6 @@ struct MDMManageView: View {
                 }
             }
         }
-        .appListPage()
         .listStyle(.insetGrouped)
         .navigationTitle("MDM 管理")
         .navigationBarTitleDisplayMode(.inline)

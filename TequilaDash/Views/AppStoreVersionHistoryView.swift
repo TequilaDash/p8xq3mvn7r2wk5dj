@@ -118,7 +118,6 @@ struct AppStoreVersionHistoryView: View {
                 }
             }
         }
-        .appListPage()
         .listStyle(.insetGrouped)
         .toastHost()
         .navigationTitle("历史版本")

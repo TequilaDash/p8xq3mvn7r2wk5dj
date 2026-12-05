@@ -147,7 +147,6 @@ struct IPCCInstallView: View {
                 Text("重启服务： 经 RSD 隧道向 CommCenter 发送 SIGKILL，系统自动拉起.")
             }
         }
-        .appListPage()
         .listStyle(.insetGrouped)
         .navigationTitle("IPCC 安装")
         .navigationBarTitleDisplayMode(.inline)

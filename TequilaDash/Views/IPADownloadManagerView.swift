@@ -118,7 +118,6 @@ struct IPADownloadManagerView: View {
             mergedSection
             labelGuideSection
         }
-        .appListPage()
         .listStyle(.insetGrouped)
         // 刷新走下拉；右上角不设刷新按钮（用户要求）；返回箭头由系统提供，不重复自绘.
         // 包一层 async —— `reload()` 是**同步**读台账、调用即返回，直接塞进 `.refreshable`

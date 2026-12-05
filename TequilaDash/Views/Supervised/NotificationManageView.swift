@@ -88,7 +88,6 @@ struct NotificationManageView: View {
                 Label("已登记应用", systemImage: "square.fill.text.grid.1x2")
             }
         }
-        .appListPage()
         .listStyle(.insetGrouped)
         .navigationTitle("通知管理")
         .navigationBarTitleDisplayMode(.inline)

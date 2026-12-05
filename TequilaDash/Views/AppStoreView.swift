@@ -138,7 +138,6 @@ struct AppStoreView: View {
                 listSection
             }
         }
-        .appListPage()
         .listStyle(.insetGrouped)
         .navigationTitle("AppStore 商店")
         .navigationBarTitleDisplayMode(.inline)

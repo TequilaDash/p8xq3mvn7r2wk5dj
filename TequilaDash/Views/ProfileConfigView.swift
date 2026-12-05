@@ -88,7 +88,6 @@ struct ProfileConfigView: View {
                 }
             }
         }
-        .appListPage()
         .listStyle(.insetGrouped)
         .navigationTitle("配置描述管理")
         .navigationBarTitleDisplayMode(.large)

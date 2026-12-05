@@ -346,7 +346,6 @@ struct FileSharingAppsView: View {
                 detailRow("文档大小", docCapsuleText(app))
             }
         }
-        .appListPage()
         .navigationTitle(app.name)
         .navigationBarTitleDisplayMode(.inline)
     }

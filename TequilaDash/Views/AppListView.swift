@@ -550,7 +550,6 @@ struct AppListView: View {
                 }
             }
         }
-        .appListPage()
         .safeAreaInset(edge: .bottom) {
             if selecting {
                 selectionBar

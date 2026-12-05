@@ -77,7 +77,6 @@ struct NetworkDiscoveryView: View {
                 Text("实时浏览 _remotepairing / _remoted / _remotepairing-pairable-host 三类服务（SideStore Network Discovery 同款）.在 LiveContainer 内宿主已声明 _remotepairing._tcp，其余类型可能浏览失败，不影响使用.")
             }
         }
-        .appListPage()
         .listStyle(.insetGrouped)
         .navigationTitle("网络发现（mDNS）")
         .navigationBarTitleDisplayMode(.inline)

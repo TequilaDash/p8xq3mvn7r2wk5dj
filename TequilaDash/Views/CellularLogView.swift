@@ -28,7 +28,6 @@ struct CellularLogView: View {
                 }
             }
         }
-        .appListPage()
         .listStyle(.plain)
         .navigationTitle("蜂窝刷新日志")
         .navigationBarTitleDisplayMode(.inline)

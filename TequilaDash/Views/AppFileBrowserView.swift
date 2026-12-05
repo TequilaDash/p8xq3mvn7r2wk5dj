@@ -417,7 +417,6 @@ struct AppFileBrowserView: View {
                 }
             }
         }
-        .appListPage()
         .listStyle(.insetGrouped)
     }
 

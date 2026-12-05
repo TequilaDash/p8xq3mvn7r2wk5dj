@@ -85,7 +85,6 @@ struct ProfileInstallView: View {
                 Text("已导入")
             }
         }
-        .appListPage()
         .listStyle(.insetGrouped)
         .navigationTitle("发送描述文件")
         .navigationBarTitleDisplayMode(.inline)

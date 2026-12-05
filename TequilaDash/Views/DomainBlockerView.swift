@@ -140,7 +140,6 @@ struct DomainBlockerView: View {
                 }
             }
         }
-        .appListPage()
         .listStyle(.insetGrouped)
         .navigationTitle("屏蔽域名")
         .navigationBarTitleDisplayMode(.inline)

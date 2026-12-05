@@ -99,7 +99,6 @@ struct SignedIPAInstallView: View {
                 }
             }
         }
-        .appListPage()
         .listStyle(.insetGrouped)
         .navigationTitle("IPA 安装")
         .navigationBarTitleDisplayMode(.inline)

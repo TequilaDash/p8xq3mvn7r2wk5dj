@@ -84,7 +84,6 @@ struct SignSourceListView: View {
                 }
             }
         }
-        .appListPage()
         .listStyle(.insetGrouped)
         .navigationTitle("软件源管理")
         .navigationBarTitleDisplayMode(.inline)

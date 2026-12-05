@@ -67,7 +67,6 @@ struct ImportView: View {
             if let importResult { importStatusSection(importResult) }
             if record == nil && importResult == nil && !importing && packages.isEmpty && repairedPackages.isEmpty { emptySection }
         }
-        .appListPage()
         .listStyle(.insetGrouped)
         .navigationTitle("共享转换")
         .navigationBarTitleDisplayMode(.inline)

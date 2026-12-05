@@ -452,14 +452,15 @@ struct AppRowIcon: View {
     var frameSize: CGFloat = 30
 
     var body: some View {
-        Image(systemName: systemName)
-            .font(.system(size: symbolSize, weight: .medium))
-            .foregroundStyle(tint)
-            .appSymbol()
-            .frame(width: frameSize, height: frameSize)
-            // 玻璃图标底：模块色染玻璃 + 发丝描边（不做实底，符合「模块色只出现在紧凑图标块」）
-            .appGlassSurface(cornerRadius: AppRadius.icon, tint: tint)
-            .accessibilityHidden(true)
+        ZStack {
+            RoundedRectangle(cornerRadius: 7, style: .continuous)
+                .fill(tint.opacity(0.12))
+            Image(systemName: systemName)
+                .font(.system(size: symbolSize, weight: .medium))
+                .foregroundStyle(tint)
+        }
+        .frame(width: frameSize, height: frameSize)
+        .accessibilityHidden(true)
     }
 }
 
@@ -1119,7 +1120,11 @@ struct AppCapsuleLabel: View {
         .foregroundColor(.primary)
         .padding(.horizontal, horizontalPadding)
         .padding(.vertical, verticalPadding)
-        .appGlassCapsule()
+        .background(
+            Capsule()
+                .fill(AppSurface.card)
+                .appCardShadow(colorScheme)
+        )
     }
 }
 
@@ -1338,8 +1343,6 @@ enum AppFont {
 
 /// 圆角层：连续圆角（`RoundedCornerStyle.continuous`），与既有卡片口径对齐.
 enum AppRadius {
-    /// Hero 大卡圆角（比普通卡片更圆，玻璃材质下层次更明显）.
-    static let hero: CGFloat = 24
     /// 卡片圆角（对齐既有 heroCard 的 16）.
     static let card: CGFloat = 16
     /// 内层容器 / 次级卡片.
@@ -1559,10 +1562,7 @@ enum AppHaptics {
     }
 }
 
-/// 卡片底：Liquid Glass 容器 + 连续圆角 + 统一内边距.
-///
-/// iOS 26+ 走系统真玻璃（`AppGlass.swift`），旧系统回落 `.ultraThinMaterial` + 发丝描边.
-/// 调用方拿到的仍是「一个卡片」——只是材质换了，不改任何调用点签名.
+/// 卡片底：语义分组背景 + 连续圆角 + 统一内边距.
 struct AppCardBackground: ViewModifier {
     var radius: CGFloat = AppRadius.card
     var padding: CGFloat = AppMetrics.cardPadding
@@ -1570,17 +1570,25 @@ struct AppCardBackground: ViewModifier {
     func body(content: Content) -> some View {
         content
             .padding(padding)
-            .appGlassSurface(cornerRadius: radius)
+            .background(
+                RoundedRectangle(cornerRadius: radius, style: .continuous)
+                    // 卡片底统一走 token.此前这里硬取系统色，导致 AppSurface.card
+                    // 定义了却零消费（全仓 grep 命中 0），Step 3 批 1 把这条路径接上电.
+                    .fill(AppSurface.card)
+            )
     }
 }
 
-/// 近透明玻璃底（浮层 / 悬浮条 / 叠在已有玻璃上的次级层）.
+/// 毛玻璃底（TRApp `Material.ultraThin` 语言），用于浮层 / 悬浮条.
 struct AppGlassBackground: ViewModifier {
     var radius: CGFloat = AppRadius.card
 
     func body(content: Content) -> some View {
         content
-            .appGlassSurface(cornerRadius: radius, kind: .clear)
+            .background(
+                .ultraThinMaterial,
+                in: RoundedRectangle(cornerRadius: radius, style: .continuous)
+            )
     }
 }
 

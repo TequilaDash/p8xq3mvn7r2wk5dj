@@ -17,7 +17,6 @@ struct IncreaseMemoryView: View {
                 appSection
             }
         }
-        .appListPage()
         .listStyle(.insetGrouped)
         .navigationTitle("增加内存限制")
         .navigationBarTitleDisplayMode(.inline)

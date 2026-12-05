@@ -128,7 +128,6 @@ struct PairingInstallView: View {
                 }
             }
         }
-        .appListPage()
         .listStyle(.insetGrouped)
         .navigationTitle("配置导入")
         .navigationBarTitleDisplayMode(.inline)

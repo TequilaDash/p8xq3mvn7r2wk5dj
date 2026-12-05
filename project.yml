@@ -117,15 +117,6 @@ packages:
     # 之间无 security fix。钉 exactVersion 是为了让依赖可复现，不是为了升版本。
     # 键名必须是 exactVersion —— xcodegen 不认 exact（会报 Unknown package requirement）。
     exactVersion: 0.12.1
-  LiquidGlassKit:
-    url: https://github.com/muhittincamdali/LiquidGlassKit.git
-    # 玻璃材质底座（MIT，v2.1.0，平台要求 iOS 17+ / Swift 6）。
-    # iOS 26 走 SwiftUI 原生 glassEffect；iOS 18–25 走它自带的回落路径
-    # （Material 模糊 + 色调叠层 + 边缘高光 + 阴影，并在「减弱透明度 / 增强对比度」下换画法），
-    # 因此**非 iOS 26 设备也有完整玻璃观感**，不退化成灰卡。
-    # 全仓只有 TequilaDash/Views/AppGlass.swift import 它；页面只调本仓的 appGlass* 封装。
-    # 钉 exactVersion 与 Citadel 同口径：仓库无 Package.resolved，CI 每次重新解析依赖树。
-    exactVersion: 2.1.0
 
 targets:
   TequilaDash-iOS:
@@ -136,8 +127,6 @@ targets:
     # rust-libs/libidevice_ffi.xcframework 由 build-xcode.yml 在 xcodegen generate 之前生成。
     dependencies:
       - package: Citadel
-      # 玻璃材质底座（见上方 packages 段注释）。只 AppGlass.swift 用到。
-      - package: LiquidGlassKit
       - framework: rust-libs/libidevice_ffi.xcframework
         embed: false
         link: true
