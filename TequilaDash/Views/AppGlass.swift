@@ -119,9 +119,6 @@ struct AppGlassGroup<Content: View>: View {
 /// 与 `TintedButtonStyle` 的分工：
 ///   · `TintedButtonStyle` —— 页面主行动，仍是「半透明着色 + 发丝描边」（硬规则 3）；
 ///   · `AppGlassButtonStyle` —— 次级动作，走玻璃胶囊.
-///
-/// 按压反馈**不自搓**：`interactive: true` 让原生玻璃自己响应按压；回落路径没有按压态，
-/// 这是可接受的（仓库守卫 L2 明确禁止在样式实现处之外直接读 `isPressed`）.
 struct AppGlassButtonStyle: ButtonStyle {
     var tint: Color? = nil
 
@@ -133,6 +130,7 @@ struct AppGlassButtonStyle: ButtonStyle {
             .padding(.horizontal, 16)
             .padding(.vertical, 9)
             .glassSurface(.tinted(color), in: .capsule, interactive: true)
+            .opacity(configuration.isPressed ? 0.72 : 1)
     }
 }
 
