@@ -17,25 +17,37 @@ import SwiftUI
 /// 只新增 `View` extension 方法，**不新增顶层类型、不改既有函数签名**
 /// （本机只有 `swiftc -parse`，查不出类型错 / 缺 return / 跨结构体引用成员）.
 extension View {
-    /// 卡片投影（值语义 = `AppShadow.card`）.
+    /// 卡片投影（**双层**：接触层 `AppShadow.card` + 环境层 `AppShadow.cardAmbient`）.
     ///
-    /// 浅色：黑 6% / 深色：黑 35%，radius 8 / y 2（判据见 `AppShadow` 定义处）.
-    /// 起深色不再取 `.clear` —— 只靠 0.5pt 描边撑卡片边界观感偏平.
+    /// 浅色黑 6% + 7% / 深色黑 45% + 50%；接触层 radius 2.5 y 1、环境层 radius 16 y 8.
+    /// 两层连续 `.shadow()` 叠加：近层压出清晰边界，远层把卡片整个托起来.
+    /// 只留一层会走向两个极端 —— 小半径像贴纸、大半径糊成一团灰（判据见 `AppShadow` 定义处）.
     /// 调用方须先取 `@Environment(\.colorScheme)` 再传入，视图才能在明暗切换时重算.
     func appCardShadow(_ colorScheme: ColorScheme) -> some View {
-        shadow(color: AppShadow.card(colorScheme),
-               radius: AppShadow.cardRadius,
-               x: 0,
-               y: AppShadow.cardY)
+        self
+            .shadow(color: AppShadow.card(colorScheme),
+                    radius: AppShadow.cardRadius,
+                    x: 0,
+                    y: AppShadow.cardY)
+            .shadow(color: AppShadow.cardAmbient(colorScheme),
+                    radius: AppShadow.cardAmbientRadius,
+                    x: 0,
+                    y: AppShadow.cardAmbientY)
     }
 
-    /// 浮层投影（值语义 = `AppShadow.raised`）：浅色黑 18% / 深色黑 55%，
-    /// radius 12 / y 4.用于悬浮、拖拽中的元素（如底部临时提示条）.
+    /// 浮层投影（**双层**：接触层 `AppShadow.raised` + 环境层 `AppShadow.raisedAmbient`）：
+    /// 浅色黑 10% + 12% / 深色黑 55% + 60%，半径 3/22、偏移 y 2/12.
+    /// 用于悬浮、拖拽中的元素（如底部临时提示条）.
     func appRaisedShadow(_ colorScheme: ColorScheme) -> some View {
-        shadow(color: AppShadow.raised(colorScheme),
-               radius: AppShadow.raisedRadius,
-               x: 0,
-               y: AppShadow.raisedY)
+        self
+            .shadow(color: AppShadow.raised(colorScheme),
+                    radius: AppShadow.raisedRadius,
+                    x: 0,
+                    y: AppShadow.raisedY)
+            .shadow(color: AppShadow.raisedAmbient(colorScheme),
+                    radius: AppShadow.raisedAmbientRadius,
+                    x: 0,
+                    y: AppShadow.raisedAmbientY)
     }
 
     /// `Capsule` 形状的毛玻璃底：与 `appGlass(radius:)` 同材质（`.ultraThinMaterial`），

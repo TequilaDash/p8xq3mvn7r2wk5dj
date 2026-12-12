@@ -109,7 +109,7 @@ struct ReclaimTabView: View {
                     }
                 }
                 .pickerStyle(.segmented)
-                .listRowBackground(Color(.systemGroupedBackground))
+                .listRowBackground(AppSurface.page)
             }
             .listRowInsets(EdgeInsets(top: 8, leading: 16, bottom: 8, trailing: 16))
 

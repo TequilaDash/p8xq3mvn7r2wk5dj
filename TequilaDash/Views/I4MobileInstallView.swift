@@ -89,7 +89,7 @@ struct I4MobileInstallView: View {
             .padding(AppTheme.pageInset)
         }
         .scrollContentBackground(.hidden)
-        .background(Color(.systemGroupedBackground))
+        .background(AppSurface.page)
         .navigationTitle("安装爱思移动端")
         .navigationBarTitleDisplayMode(.inline)
         .task { await load() }

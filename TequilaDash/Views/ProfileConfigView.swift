@@ -280,7 +280,7 @@ struct ProfileConfigView: View {
                 .padding(.horizontal, 16)
                 .padding(.vertical, 12)
             }
-            .background(Color(.systemGroupedBackground))
+            .background(AppSurface.page)
             .navigationTitle("描述文件详情")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

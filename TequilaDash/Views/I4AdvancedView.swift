@@ -76,7 +76,7 @@ struct I4AdvancedView: View {
             .padding(AppTheme.pageInset)
         }
         .scrollContentBackground(.hidden)
-        .background(Color(.systemGroupedBackground))
+        .background(AppSurface.page)
         .navigationTitle("开启高级功能")
         .navigationBarTitleDisplayMode(.inline)
         .task { await load() }

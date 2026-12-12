@@ -195,20 +195,27 @@ struct AppSectionHeader<Trailing: View>: View {
     }
 
     var body: some View {
-        HStack(alignment: .center, spacing: 10) {
+        // 2026-12-12 重排：原来 3×16 竖条 + 12pt 图标 + 15pt 标题，三者在页面上"立不起来"
+        // （竖条短、图标小、标题和正文副标题同号）。现在竖条拉高到 18 用**渐变**（tint → 40%），
+        // 图标 13pt、标题 16 semibold 并加 0.2 字距 —— 标题比行标题（17）小一号、比副标题（13）
+        // 大一档，层级清楚；竖条渐变更像"标签边条"而不是一根色棍。
+        HStack(alignment: .center, spacing: 12) {
             Capsule()
-                .fill(tint)
-                .frame(width: 3, height: 16)
-            HStack(spacing: 6) {
+                .fill(LinearGradient(colors: [tint, tint.opacity(0.35)],
+                                     startPoint: .top,
+                                     endPoint: .bottom))
+                .frame(width: 3, height: 18)
+            HStack(spacing: 7) {
                 if let symbol {
                     Image(systemName: symbol)
-                        .font(.system(size: 12, weight: .semibold))
+                        .font(.system(size: 13, weight: .semibold))
                         .foregroundStyle(tint)
                         .appSymbol()
                 }
                 VStack(alignment: .leading, spacing: 1) {
                     Text(title)
-                        .font(AppFont.subheadlineEmphasis)
+                        .font(.system(size: 16, weight: .semibold))
+                        .tracking(0.2)
                         .foregroundStyle(.primary)
                     if let subtitle {
                         Text(subtitle)

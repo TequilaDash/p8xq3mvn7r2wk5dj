@@ -39,7 +39,7 @@ struct SupervisedFootnoteView: View {
                         if let img = solariumImage {
                             img.resizable().scaledToFill().offset(y: 10)
                         } else {
-                            Color(.systemGroupedBackground)
+                            AppSurface.page
                         }
                     }
                 )

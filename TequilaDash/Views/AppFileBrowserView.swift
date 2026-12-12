@@ -376,7 +376,7 @@ struct AppFileBrowserView: View {
                     }
                 }
                 .pickerStyle(.segmented)
-                .listRowBackground(Color(.systemGroupedBackground))
+                .listRowBackground(AppSurface.page)
                 .onChange(of: scope) { _, _ in
                     Task { await connectForScope() }
                 }

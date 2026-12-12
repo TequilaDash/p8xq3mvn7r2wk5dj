@@ -263,30 +263,37 @@ enum AppTheme {
     // ── ② 表面层（四级背景，撑起卡片层次）──
     //
     // base → sunken → card → elevated，从最底到最浮；相邻两级有**轻微**明度差，够分层但不抢眼.
+    //
+    // 2026-12-12 统一重定标（用户：「UI 很丑陋很简约，根本不够看」）。这一轮只调**值**、不动
+    // 任何页面结构 —— 观感偏平的原罪是「底色和卡片都是系统灰、相邻两级差不到 3%」：
+    //   · 页底下潜（浅 `#F3F5FA` / 深 `#0B0E14`），卡片提亮到纯白 / `#1A1E26`，
+    //     两者明度差从 ~3% 拉到 ~12%，卡片自然浮起来，不再靠描边硬撑边界；
+    //   · 全部带一点**冷调偏蓝**（B 通道比 R 高 2–7），比中性灰显干净，与 accent 同源；
+    //   · 深色页底比原先更深（#0E1116 → #0B0E14），避免深色模式下整屏糊成一片灰.
 
     /// 页面底色（最底层）.
     static let surfaceBase = Color(UIColor { trait in
         trait.userInterfaceStyle == .dark
-            ? UIColor(red: 0x0E / 255, green: 0x11 / 255, blue: 0x16 / 255, alpha: 1)
-            : UIColor(red: 0xF2 / 255, green: 0xF3 / 255, blue: 0xF7 / 255, alpha: 1)
+            ? UIColor(red: 0x0B / 255, green: 0x0E / 255, blue: 0x14 / 255, alpha: 1)
+            : UIColor(red: 0xF3 / 255, green: 0xF5 / 255, blue: 0xFA / 255, alpha: 1)
     })
     /// 卡片底（内容层）.
     static let surfaceCard = Color(UIColor { trait in
         trait.userInterfaceStyle == .dark
-            ? UIColor(red: 0x1B / 255, green: 0x1F / 255, blue: 0x26 / 255, alpha: 1)
+            ? UIColor(red: 0x1A / 255, green: 0x1E / 255, blue: 0x26 / 255, alpha: 1)
             : UIColor(red: 0xFF / 255, green: 0xFF / 255, blue: 0xFF / 255, alpha: 1)
     })
     /// 浮起层（Sheet / 悬浮条，比卡片更亮）.
     static let surfaceElevated = Color(UIColor { trait in
         trait.userInterfaceStyle == .dark
-            ? UIColor(red: 0x25 / 255, green: 0x2A / 255, blue: 0x33 / 255, alpha: 1)
+            ? UIColor(red: 0x24 / 255, green: 0x2A / 255, blue: 0x35 / 255, alpha: 1)
             : UIColor(red: 0xFF / 255, green: 0xFF / 255, blue: 0xFF / 255, alpha: 1)
     })
     /// 下沉层（内嵌槽 / 分组头，比卡片更暗）.
     static let surfaceSunken = Color(UIColor { trait in
         trait.userInterfaceStyle == .dark
-            ? UIColor(red: 0x15 / 255, green: 0x18 / 255, blue: 0x1E / 255, alpha: 1)
-            : UIColor(red: 0xE9 / 255, green: 0xEB / 255, blue: 0xF0 / 255, alpha: 1)
+            ? UIColor(red: 0x14 / 255, green: 0x18 / 255, blue: 0x1F / 255, alpha: 1)
+            : UIColor(red: 0xEC / 255, green: 0xEF / 255, blue: 0xF6 / 255, alpha: 1)
     })
 
     // ── ③ 强调变体（主强调色的淡填充与描边）──
@@ -408,9 +415,12 @@ struct TintedButtonStyle: ButtonStyle {
 
         /// 尺寸随 `controlSize` 缩放：小号用于卡片内动作，常规号用于批量底条.
         private var small: Bool { controlSize == .small }
-        /// 圆角与同排 `.bordered` 次要按钮对齐：常规号取 8（系统 `.bordered` 常规号口径）；
-        /// 显式传入 `radiusOverride` 时以覆盖值为准.
-        private var radius: CGFloat { radiusOverride ?? (small ? 7 : 8) }
+        /// 圆角与同排 `.bordered` 次要按钮对齐；显式传入 `radiusOverride` 时以覆盖值为准.
+        ///
+        /// 走 `AppRadius` 而不是写死 7/8：圆角层整体放大一档后，按钮若停在 8 会与 20 圆角的
+        /// 卡片"不同代"（同一屏里两种曲率最显廉价）.小号取 chip(10)、常规号再大 2pt（12）——
+        /// 常规号按钮高度更大，同曲率半径看起来会更"方"，所以要跟着涨一档.
+        private var radius: CGFloat { radiusOverride ?? (small ? AppRadius.chip : AppRadius.chip + 2) }
         private var hPad: CGFloat { small ? 10 : 14 }
         /// 常规号 6：配合 `body` 字号使总高 ≈ `.bordered` 常规号的 34pt，同排不显高矮不齐.
         private var vPad: CGFloat { small ? 5 : 6 }
@@ -449,14 +459,19 @@ struct AppRowIcon: View {
     let systemName: String
     var tint: Color = AppTheme.accent
     var symbolSize: CGFloat = 17
-    var frameSize: CGFloat = 30
+    var frameSize: CGFloat = AppMetrics.iconSize
 
     var body: some View {
         ZStack {
-            RoundedRectangle(cornerRadius: 7, style: .continuous)
-                .fill(tint.opacity(0.12))
+            // 图标底 = 模块色 14% 淡填充 + 同色 16% 发丝描边.
+            // 原先只有 12% 填充：在白卡上几乎是一块"脏印子"，图标和底分不开（观感偏平的原因之一）.
+            // 加一道同色描边把方块边界画出来，淡填充仍然克制（硬规则：模块色只做紧凑小块）.
+            RoundedRectangle(cornerRadius: AppRadius.icon, style: .continuous)
+                .fill(tint.opacity(0.14))
+            RoundedRectangle(cornerRadius: AppRadius.icon, style: .continuous)
+                .strokeBorder(tint.opacity(0.16), lineWidth: 0.5)
             Image(systemName: systemName)
-                .font(.system(size: symbolSize, weight: .medium))
+                .font(.system(size: symbolSize, weight: .semibold))
                 .foregroundStyle(tint)
         }
         .frame(width: frameSize, height: frameSize)
@@ -1342,29 +1357,39 @@ enum AppFont {
 }
 
 /// 圆角层：连续圆角（`RoundedCornerStyle.continuous`），与既有卡片口径对齐.
+///
+/// 2026-12-12 整体放大一档（card 16→20、inner 12→14、chip 8→10、icon 7→10）。
+/// 原因：16pt 圆角配白色卡片是 iOS 13 时代的分组列表观感，视觉上"平"；20pt 连续圆角
+/// 更接近这几年 Apple 自家卡片（健康 / 家庭 / App Store 编辑卡）的比例，边界更软、
+/// 页面更松弛。全仓 `AppRadius.*` 133 处引用，改值即全 App 生效，不动任何页面结构.
 enum AppRadius {
-    /// 卡片圆角（对齐既有 heroCard 的 16）.
-    static let card: CGFloat = 16
+    /// 卡片圆角.
+    static let card: CGFloat = 20
     /// 内层容器 / 次级卡片.
-    static let inner: CGFloat = 12
-    /// chip / 小控件（对齐 `TintedButtonStyle` 常规号 8）.
-    static let chip: CGFloat = 8
-    /// 行内图标底（对齐 `AppRowIcon` 的 7）.
-    static let icon: CGFloat = 7
+    static let inner: CGFloat = 14
+    /// chip / 小控件（`TintedButtonStyle` 常规号）.
+    static let chip: CGFloat = 10
+    /// 行内图标底（`AppRowIcon`）.
+    static let icon: CGFloat = 10
     /// 品牌图标块（`AppBrandTile`）圆角：紧凑方图块，比行内图标底更圆（TRApp AppIcon 比例）.
-    static let appIcon: CGFloat = 16
-    /// 大按钮圆角（TRApp「继续」按钮实测 ≈12，规范 §1.4）.
-    static let button: CGFloat = 12
-    /// 搜索框圆角（TRApp 搜索框实测 ≈10，规范 §1.4）.
-    static let searchField: CGFloat = 10
-    /// 底部 Sheet 顶角圆角（TRApp 欢迎页 Sheet 实测 ≈26，规范 §1.4）.
-    static let sheet: CGFloat = 26
+    static let appIcon: CGFloat = 18
+    /// 大按钮圆角.
+    static let button: CGFloat = 14
+    /// 搜索框圆角.
+    static let searchField: CGFloat = 12
+    /// 底部 Sheet 顶角圆角.
+    static let sheet: CGFloat = 28
 }
 
 /// 间距层：区块 / 行 / 紧凑三档 + 完整规范实测间距.
 enum AppSpacing {
     /// 区块之间.
-    static let section: CGFloat = 16
+    ///
+    /// 2026-12-12 16 → 20：卡片间距与间距梯度拉开后，页面才有"呼吸"。
+    /// 16pt 的区块距配 20pt 圆角卡片会显得挤（圆角越大越需要留白），这是同一轮调值的一部分。
+    static let section: CGFloat = 20
+    /// 页面内大段落之间（分组与分组之间，比 `section` 更松一档）.
+    static let block: CGFloat = 28
     /// 行内元素之间.
     static let row: CGFloat = 12
     /// 紧凑元素之间.
@@ -1398,24 +1423,55 @@ enum AppSpacing {
 /// accentBorder 0.30 的 0.5pt 描边区分，观感偏平（用户 2026-10-27 批准放开深色阴影）.
 /// 现在深色 card 用黑 35% —— 比浅色的 6% 重得多，靠**对比**把卡片从页底托起来，
 /// 而不是靠一层糊在边缘的浅灰.若将来发现边缘发脏，先调这个不透明度，不要退回 .clear.
+/// 阴影分两级，每级都是**双层**（key + ambient）。
+///
+/// 判据：两级阴影在**两种模式下都生效**，但深色下必须更重.
+///
+/// 原判据是「深色模式用描边而非阴影」，理由是深色背景上的黑色阴影会把边缘糊成脏带.
+/// 实测下来这条只对**极淡**的阴影成立：深色下 card 取 `.clear` ⇒ 卡片与页底只靠
+/// accentBorder 0.30 的 0.5pt 描边区分，观感偏平（用户 2026-10-27 批准放开深色阴影）.
+///
+/// 2026-12-12 单层 → 双层（用户：「UI 很丑陋很简约，根本不够看」）：
+/// 单层阴影只能二选一 —— 要么半径小、边缘硬（像贴纸），要么半径大、糊成一团灰.
+/// 真实光照是「近距离接触阴影 + 远距离环境阴影」叠加，拆成两层才既有**边界**又有**浮起感**：
+///   · key（key light）  ：半径 2~3、y 1~2，颜色重 ⇒ 卡片边缘贴住页面，边界清晰；
+///   · ambient（环境光） ：半径 14~20、y 6~10，颜色淡 ⇒ 整块卡片浮起来，不是平贴.
+/// 两层都必须在**同一处**连续 `.shadow()` 叠加（见 `appCardShadow`），拆到两个 modifier 也行，
+/// 但别只留一层 —— 只留 ambient 会糊，只留 key 会像描边.
 enum AppShadow {
-    /// 卡片投影：浅色黑 6% / 深色黑 35%（radius 8，y 2）.
+    /// 卡片「接触层」投影：浅色黑 6% / 深色黑 45%（radius 2.5，y 1）.
     static func card(_ scheme: ColorScheme) -> Color {
-        scheme == .dark ? Color.black.opacity(0.35) : Color.black.opacity(0.06)
+        scheme == .dark ? Color.black.opacity(0.45) : Color.black.opacity(0.06)
     }
-    /// 卡片投影半径.
-    static let cardRadius: CGFloat = 8
-    /// 卡片投影垂直偏移.
-    static let cardY: CGFloat = 2
+    /// 卡片「环境层」投影：浅色黑 7% / 深色黑 50%（radius 16，y 8）.
+    static func cardAmbient(_ scheme: ColorScheme) -> Color {
+        scheme == .dark ? Color.black.opacity(0.50) : Color.black.opacity(0.07)
+    }
+    /// 卡片接触层投影半径.
+    static let cardRadius: CGFloat = 2.5
+    /// 卡片接触层投影垂直偏移.
+    static let cardY: CGFloat = 1
+    /// 卡片环境层投影半径.
+    static let cardAmbientRadius: CGFloat = 16
+    /// 卡片环境层投影垂直偏移.
+    static let cardAmbientY: CGFloat = 8
 
-    /// 浮层投影（拖拽 / 悬浮）：两种模式都用，但深色下更重一些以保证可见.
+    /// 浮层接触层投影（拖拽 / 悬浮）：两种模式都用，深色更重.
     static func raised(_ scheme: ColorScheme) -> Color {
-        scheme == .dark ? Color.black.opacity(0.55) : Color.black.opacity(0.18)
+        scheme == .dark ? Color.black.opacity(0.55) : Color.black.opacity(0.10)
     }
-    /// 浮层投影半径.
-    static let raisedRadius: CGFloat = 12
-    /// 浮层投影垂直偏移.
-    static let raisedY: CGFloat = 4
+    /// 浮层环境层投影.
+    static func raisedAmbient(_ scheme: ColorScheme) -> Color {
+        scheme == .dark ? Color.black.opacity(0.60) : Color.black.opacity(0.12)
+    }
+    /// 浮层接触层投影半径.
+    static let raisedRadius: CGFloat = 3
+    /// 浮层接触层投影垂直偏移.
+    static let raisedY: CGFloat = 2
+    /// 浮层环境层投影半径.
+    static let raisedAmbientRadius: CGFloat = 22
+    /// 浮层环境层投影垂直偏移.
+    static let raisedAmbientY: CGFloat = 12
 }
 
 /// 卡片背景 token（新增）.
@@ -1432,25 +1488,40 @@ enum AppShadow {
 /// 页面若要自定义卡片底（如 `AppGridTile(tinted: true)` 的模块色渐变），
 /// 应该在**这个底之上叠加**，而不是另取一个系统色.
 enum AppSurface {
-    /// 卡片底色（跟随系统 grouped 背景，明暗自适应）.
-    static let card = Color(uiColor: .secondarySystemGroupedBackground)
-    /// 页面底色（跟随系统 grouped 背景，明暗自适应）.
-    static let page = Color(uiColor: .systemGroupedBackground)
+    /// 卡片底色（= `AppTheme.surfaceCard`，明暗自适应）.
+    ///
+    /// 2026-12-12：不再取 `secondarySystemGroupedBackground` —— 那是系统灰，与页底
+    /// (`systemGroupedBackground`) 只差 3% 明度，卡片在浅色下像"贴在纸上的灰块"，
+    /// 深色下几乎和页底同色。改走 `AppTheme` 的冷调表面层后，卡片与页底差 ~12%，
+    /// 层次靠**明度**建立，不再依赖描边硬撑。全仓 38 处引用，一次改值全 App 生效.
+    static let card = AppTheme.surfaceCard
+    /// 页面底色（= `AppTheme.surfaceBase`）.
+    static let page = AppTheme.surfaceBase
     /// 内层容器底（卡片里的嵌套块，比卡片底再深一级）.
     ///
     /// 此前这类底在 AppLayout 里直接写 Color(uiColor: .tertiarySystemGroupedBackground)，
     /// 全仓 2 处.值与 token 完全一致，只是给它一个名字，避免下一轮又长出第四种取色路径.
-    static let inner = Color(uiColor: .tertiarySystemGroupedBackground)
+    static let inner = AppTheme.surfaceSunken
     /// 卡片描边（发丝，0.5pt 用）.
-    static let cardBorder = Color(uiColor: .separator)
+    ///
+    /// 明暗两套：浅色用「黑 6%」而不是 `separator`（后者偏中性灰，压在白卡上发脏），
+    /// 深色用「白 8%」—— 深色背景里白描边比灰描边更像一道高光边，卡片轮廓更锐.
+    static let cardBorder = Color(UIColor { trait in
+        trait.userInterfaceStyle == .dark
+            ? UIColor(white: 1, alpha: 0.08)
+            : UIColor(white: 0, alpha: 0.06)
+    })
 }
 
 /// 尺寸层：卡片内边距与图标尺寸.
 enum AppMetrics {
     /// 卡片内边距.
-    static let cardPadding: CGFloat = 16
-    /// 行内图标底边长（对齐 `AppRowIcon` 默认 30）.
-    static let iconSize: CGFloat = 30
+    ///
+    /// 2026-12-12 16 → 18：圆角放大到 20 之后，同样的 16pt 内边会在圆角里"顶边"，
+    /// 内容离弧线太近.18 是 20 圆角卡片的舒适内边（比值 0.9，接近 Apple 自家卡片）.
+    static let cardPadding: CGFloat = 18
+    /// 行内图标底边长（`AppRowIcon` 默认）.
+    static let iconSize: CGFloat = 32
     /// hero 区块图标边长.
     static let heroIconSize: CGFloat = 44
     /// 品牌图标块边长（页面头部 `AppBrandTile` 默认值）.
@@ -1562,7 +1633,7 @@ enum AppHaptics {
     }
 }
 
-/// 卡片底：语义分组背景 + 连续圆角 + 统一内边距.
+/// 卡片底：语义分组背景 + 连续圆角 + 统一内边距 + 发丝描边.
 struct AppCardBackground: ViewModifier {
     var radius: CGFloat = AppRadius.card
     var padding: CGFloat = AppMetrics.cardPadding
@@ -1575,6 +1646,10 @@ struct AppCardBackground: ViewModifier {
                     // 卡片底统一走 token.此前这里硬取系统色，导致 AppSurface.card
                     // 定义了却零消费（全仓 grep 命中 0），Step 3 批 1 把这条路径接上电.
                     .fill(AppSurface.card)
+                    // 发丝描边（0.5pt）：白色卡片叠在浅色页底上时，圆角边缘靠描边才"收得住"；
+                    // 深色下同一道描边换成「白 8%」，看起来像一道高光边，卡片轮廓更锐.
+                    // 描边用 strokeBorder（内侧）而不是 stroke，避免 0.5pt 把卡片视觉尺寸撑大.
+                    .strokeBorder(AppSurface.cardBorder, lineWidth: 0.5)
             )
     }
 }
