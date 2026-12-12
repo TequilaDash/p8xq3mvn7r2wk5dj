@@ -39,7 +39,42 @@ export GH_TOKEN=$(git remote get-url origin | sed -E 's|.*//([^@]+)@.*|\1|' | se
 
 ---
 
-## 1. Bump the version in two places
+## 0. One-shot release (the default since 2026-12-12)
+
+Don't bump anything by hand. Trigger one build and let it run the whole chain:
+
+```sh
+gh workflow run build-xcode.yml --ref migrate-xcode
+```
+
+A single `workflow_dispatch` run does all of this, in order:
+
+1. **Resolves the next version** (`Resources/Scripts/release_version.py resolve`):
+   - `v<current>` already on the remote ⇒ that number shipped ⇒ patch **+1**, build **+1**.
+   - `v<current>` not on the remote ⇒ the previous attempt never shipped ⇒ **reuse the same
+     version and build number**.
+2. **Applies it** to `project.yml` (every target), `Resources/Info.plist`, and the top of
+   `CHANGELOG.md` — **in the runner's workspace only**.
+3. Compiles, packages, uploads the artifact.
+4. **Only if the build actually passed**: commits the version files, pushes the commit, tags
+   `v<version>`, pushes the tag, and publishes the Release.
+
+The failure rule therefore needs no bookkeeping: a failed build commits nothing, the runner's
+workspace is thrown away, and the repository is byte-for-byte unchanged. Trigger it again and
+step 1 necessarily resolves the same number. Retry until a build goes green, then the commit, the
+tag, and the Release all appear together. There is never a version number that was "used up" by a
+failed build.
+
+After a green run, `git pull` — CI has committed the bump, so your local `project.yml` is behind.
+
+Pass `release: false` to `workflow_dispatch` to compile without bumping or publishing (a pure
+"does it still build?" check).
+
+The rest of this document describes the **manual path** (hand bump + tag). It still works — a
+pushed `v*` tag builds and publishes that commit without bumping anything — but it needs two
+runs per release and is only worth it when you specifically want to tag a commit yourself.
+
+## 1. (manual path) Bump the version in two places
 
 Both must agree. A mismatch ships an app that reports one version and installs as another.
 
@@ -150,12 +185,14 @@ RID=$(gh api "repos/AmorCool/TequilaDash/actions/runs?head_sha=$SHA" --jq '.work
 gh api "repos/AmorCool/TequilaDash/actions/runs/$RID" --jq '"\(.status)/\(.conclusion)"'
 ```
 
-A tag run has **two jobs**: `promote` and `xcode-build`.
+A run has **three jobs**: `guard`, `promote` and `xcode-build`. `guard` is the static pre-commit
+check and must pass before anything is built or published.
 
-- `promote` runs first. If a *successful* build of the same commit already exists (same source
-  hash, artifact still inside its retention window), it reuses that build's IPA and publishes the
-  Release itself — `xcode-build` is then skipped entirely and nothing is recompiled.
-- Otherwise `xcode-build` compiles, packages, and publishes as usual.
+- `promote` runs next (tag runs only). If a *successful* build of the same commit already exists
+  (same source hash, artifact still inside its retention window), it reuses that build's IPA and
+  publishes the Release itself — `xcode-build` is then skipped entirely and nothing is recompiled.
+- Otherwise `xcode-build` compiles, packages, and publishes as usual (`workflow_dispatch` always
+  takes this path).
 
 So read the `promote` job's step summary first: it states either "已复用（跳过编译）" or
 "未复用（走正常构建）".
@@ -249,8 +286,11 @@ steps succeeded, do **not** re-push the tag. Re-run the failed jobs in place:
 gh api -X POST "repos/AmorCool/TequilaDash/actions/runs/$RID/rerun-failed-jobs"
 ```
 
-**Compilation failure.** Fix the source, bump to a new version, and tag again. Never reuse the
-version that failed, and never move a tag that was already pushed.
+**Compilation failure.** Fix the source and re-trigger. On the one-shot path the version number is
+unchanged by a failure — the bump only lands after a green build — so the retry reuses the same
+number automatically; there is nothing to undo. On the manual path (you bumped by hand and pushed a
+tag) the number did reach the remote as a tag, so that version *is* spent: bump again and tag the
+new commit. Never move a tag that was already pushed.
 
 **A tag was pushed before its commit.** Push the commit, then re-run the workflow. If the run
 already failed for that reason, the cleanest fix is still a new version number.

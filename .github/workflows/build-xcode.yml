@@ -13,32 +13,34 @@ name: Build Xcode (Plan A dual-track)
 
 on:
   push:
-    # 只由 tag 触发：打 vX.Y.Z 即「构建 + 出包 + 发 Release」在同一条 action 内一次完成。
-    # 此前同时监听 migrate-xcode 分支，导致「先推分支、再推 tag」会跑两条内容完全相同的
-    # 构建（各 15~30 分钟），纯粹浪费 CI 且第一条失败后第二条必然同样失败。现去掉分支触发，
-    # 日常提交不再自动构建；如需临时验证用 workflow_dispatch 手动触发。
+    # 只由 tag 触发（保留给「手工打 tag」的旧路径）。日常发版改用下面的 workflow_dispatch：
+    # 分支推送不触发，避免「先推分支、再推 tag」跑两条内容完全相同的构建（各 15~30 分钟）。
     #
-    # ★★ 发版流程（2026-10-10 定，照做可省掉一次全量构建）★★
+    # ★★ 一次性发版（2026-12-12 owner 定，取代 2026-10-10 的「先改号再验证」流程）★★
     #
-    #   正确顺序 —— 版本号在「验证」之前就改好：
-    #     ① 改 MARKETING_VERSION / CURRENT_PROJECT_VERSION / CHANGELOG
-    #     ② commit + push
-    #     ③ gh workflow run build-xcode.yml --ref migrate-xcode     ← 验证（这一次真构建）
-    #     ④ 验证绿了 ⇒ git tag vX.Y.Z <同一个 commit> && git push origin vX.Y.Z
-    #        ⇒ tag 那次会命中「同 headSha 的 success run + hash 一致」⇒ 复用产物 ⇒ 秒级出包
+    #   触发一次就够，全部流程在这一条流水线里跑完：
+    #     ① 算出「下一个版本号」（release_version.py resolve）
+    #        · v<当前号> 已在远端 ⇒ 这个号发出去了 ⇒ 补丁号 +1、构建号 +1
+    #        · v<当前号> 不在远端 ⇒ 上次没发成 ⇒ **原样复用**当前版本号与构建号
+    #     ② 把版本号写进 runner 的工作区（project.yml 两处 + Info.plist + CHANGELOG 顶部）
+    #     ③ 编译 → 打包 → 上传 artifact
+    #     ④ 构建真的过了 ⇒ 提交版本号 + 打 tag + 发 Release（同一条 run 内，不需要人再操作）
+    #        构建挂了 ⇒ **什么都不提交**：工作区随 runner 销毁，仓库里还是旧版本号
+    #                   ⇒ 再触发一次，① 必然算出同一个号，一直复用到某次构建成功为止
     #
-    #   错误顺序 —— 会白跑一次全量构建（各 8~11 分钟）：
-    #     ✗ 先 workflow_dispatch 验证 → 再改版本号 → 再 tag
-    #       （改版本号改了 project.yml 的 blob ⇒ CUR_HASH 变 ⇒ tag 那次 hash 对不上 ⇒ 只能全量重建）
+    #   「失败复用」靠的是「只在成功后落盘」，不需要记「上次失败过」—— 见
+    #   Resources/Scripts/release_version.py 的头注释。
     #
-    #   复用判据在 xcode-build 的 REUSE 段：同 headSha + success + artifact 未过期 +
-    #   产物内 promote-hash.txt 与本次 CUR_HASH 一致。四条件全满足才跳过编译。
-    #   CUR_HASH = `git ls-tree -r HEAD -- TequilaDash TequilaDashTunnel project.yml | shasum -a 256`
-    #   —— 含 project.yml 完整 blob，故改版本号必变；这正是「验证后改号」无法复用的原因。
-    #   完整机制与优化 B（改 CI 让 hash 忽略版本号）的取舍见 docs/releasing.md §3b 与
-    #   简报《优化_消除重复构建.md》。
+    #   手工打 tag（push tags: v*）仍然可用：那条路径不升版本号，直接构建这个 commit 并发布。
+    #   复用判据（同 headSha + success + artifact 未过期 + promote-hash 一致）保持不变，
+    #   详见 docs/releasing.md §3b。
     tags: ['v*']
   workflow_dispatch:
+    inputs:
+      release:
+        description: '成功后提交版本号 + 打 tag + 发 Release（关闭 = 只验证能否编译，不升号不发版）'
+        type: boolean
+        default: true
 
 permissions:
   contents: write
@@ -222,6 +224,12 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          # 完整历史 + tag：release_version.py 生成的 CHANGELOG 条目要 `git log v<上一个>..HEAD`，
+          # 默认 fetch-depth: 1 既没有历史也没有 tag，只能退化成「只列 HEAD 一条」。
+          # 本仓 .git 仅 ~10MB，全量拉取代价可忽略。
+          fetch-depth: 0
+          fetch-tags: true
 
       - name: Restore file mtimes (make DerivedData cache usable)
         # v0.3.85 关键修复：CI 每轮都重新 checkout，所有源文件 mtime = 当下 →
@@ -631,6 +639,27 @@ jobs:
             rust-libs/AirliftFFI.xcframework
             airlift-hash.txt
 
+      - name: Resolve next version (one-shot release)
+        id: ver
+        # 只在「手动触发 + release=true」时升号。push tag 的旧路径不升号 —— tag 名本身就是版本号。
+        if: github.event_name == 'workflow_dispatch' && inputs.release
+        run: python3 Resources/Scripts/release_version.py resolve
+
+      - name: Apply version (workspace only — never committed unless the build passes)
+        # 只改 runner 的工作区。**构建失败时随 runner 一起销毁**，这就是「失败复用当前版本号」
+        # 的实现方式：远端仓库从头到尾没被碰过，下次 resolve 必然算出同一个号。
+        if: steps.ver.outcome == 'success'
+        run: |
+          set -euo pipefail
+          python3 Resources/Scripts/release_version.py apply
+          # 四处一致性 + tag 名核对（R-GIT-1：v0.3.823 的产物曾叫 0.3.814，就是缺了这一步）
+          python3 Resources/Scripts/release_check.py "v${VERSION}"
+          {
+            echo "### 一次性发版：版本号"
+            echo "- VERSION = \`${VERSION}\` / BUILD = \`${BUILD}\` / 复用当前号 = \`${REUSED}\`"
+            echo "- 版本号**只写在工作区**：构建挂了不提交、不打 tag，下次重跑自动复用同一个号"
+          } >> "$GITHUB_STEP_SUMMARY"
+
       - name: Generate Xcode project (xcodegen)
         run: |
           set -euo pipefail
@@ -874,10 +903,42 @@ jobs:
             build-env.txt
 
 
+      - name: Commit version + tag (green build only)
+        id: land
+        # 跑到这里 = 编译 / 打包 / 上传全过了 ⇒ 才落盘。编译挂了根本到不了这一步，
+        # 仓库里仍是旧版本号 ⇒ 下次触发 resolve 复用同一个号。
+        if: success() && steps.ver.outcome == 'success'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          TAG="v${VERSION}"
+          git config user.name  "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add project.yml Resources/Info.plist CHANGELOG.md
+          if git diff --cached --quiet; then
+            # 极少见（工作区里版本号没变），仍然要打 tag，否则版本号与 Release 会脱钩
+            echo "版本号文件无变化 ⇒ 只打 tag ${TAG}"
+          else
+            git commit -m "chore(release): ${TAG} (build ${BUILD})"
+            # 推回本次触发的分支（GITHUB_REF_NAME = migrate-xcode）
+            git push origin "HEAD:${GITHUB_REF_NAME}"
+          fi
+          # 先有提交、再打 tag：tag 必须指向「已经带着新版本号」的那个 commit（R-GIT-1）
+          git tag -f "${TAG}"
+          git push origin "${TAG}"
+          echo "AUTO_TAG=${TAG}" >> "$GITHUB_ENV"
+          {
+            echo "### 一次性发版：已落盘"
+            echo "- 提交 \`chore(release): ${TAG} (build ${BUILD})\` 已推送到 \`${GITHUB_REF_NAME}\`"
+            echo "- tag \`${TAG}\` 已推送，接下来发 Release"
+            echo "- 本地记得 \`git pull\`（版本号已被 CI 改过）"
+          } >> "$GITHUB_STEP_SUMMARY"
+
       - name: Publish Release (on tag)
-        # 仅在打 v* tag 时发布 Release 并上传未签名 IPA 作为 asset。
-        # migrate-xcode 现为本项目默认出包分支：开发在 migrate-xcode，打 tag 即出包。
-        if: startsWith(github.ref, 'refs/tags/v')
+        # 两条路径都发 Release：手工打 v* tag（旧路径），或上面一次性发版刚落盘的新 tag。
+        # migrate-xcode 现为本项目默认出包分支。
+        if: startsWith(github.ref, 'refs/tags/v') || steps.land.outcome == 'success'
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
@@ -888,7 +949,7 @@ jobs:
           # 单版本：仅标准版（0.3.889 起不再发布内置隧道版）。
           ASSETS=("$IPA")
           echo "将上传 asset: ${ASSETS[*]}"
-          TAG="${GITHUB_REF_NAME}"
+          TAG="${AUTO_TAG:-$GITHUB_REF_NAME}"
           NOTEF="$(mktemp)"
           { echo "由 Xcode 原生工程（方案 A）构建的未签名 IPA（标准版）。标准版 TequilaDash-<ver>-xcode-unsigned.ipa 仅需普通证书，侧载时由工具（Sideloadly/ESign/TrollStore）施加 entitlements。bundle id=com.tequila.dash。"
             if [ -f build-env.txt ]; then echo; echo "### 构建环境（本次产物真实编译环境）"; cat build-env.txt; fi; } > "$NOTEF"
