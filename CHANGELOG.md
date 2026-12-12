@@ -1,3 +1,16 @@
+## [0.3.892] - 2026-12-12
+
+### 本次构建纳入的提交（CI 自动生成）
+
+- feat(ui): 全局视觉语言统一 —— 表面层/圆角/阴影/间距/图标底重定标
+- feat(ci): 一次性发版 —— 触发一次即升号+构建+打 tag+发版，失败沿用当前版本号
+- revert(ui): 撤回玻璃改造，只保留底栏 Liquid Glass 适配
+- Revert "feat(ui): 全面焕新为 Liquid Glass 视觉语言（引入 LiquidGlassKit）"
+- Revert "fix(ui): 玻璃按钮不自搓按压反馈（守卫 L2）"
+- fix(ui): 玻璃按钮不自搓按压反馈（守卫 L2）
+- feat(ui): 全面焕新为 Liquid Glass 视觉语言（引入 LiquidGlassKit）
+- refactor(sandbox): 整体移除沙盒容器（App 内运行其他 App 的整套能力）
+
 ## [0.3.891] - 2026-11-15
 
 ### 沙盒容器呈现方式重构：单一形态（root 替换）
